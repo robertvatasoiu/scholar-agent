@@ -3,6 +3,9 @@
  * Integrat cu FastAPI Semantic RAG Backend & Client-Side Fallback
  */
 
+const DEFAULT_ENFORMATION_PROXY = 'https://am.e-nformation.ro/login?url=';
+const _savedEzproxy = localStorage.getItem('scholar_ezproxy');
+
 // Application State
 const state = {
   currentQuery: '',
@@ -18,7 +21,7 @@ const state = {
   backendOnline: false,
   settings: {
     backendUrl: localStorage.getItem('scholar_backend_url') || (window.location.port === '8000' ? '' : 'http://localhost:8000'),
-    ezproxy: localStorage.getItem('scholar_ezproxy') || '',
+    ezproxy: _savedEzproxy === null ? DEFAULT_ENFORMATION_PROXY : _savedEzproxy,
     geminiKey: localStorage.getItem('scholar_gemini_key') || '',
     ieeeKey: localStorage.getItem('scholar_ieee_key') || '',
     elsevierKey: localStorage.getItem('scholar_elsevier_key') || '',
@@ -195,13 +198,42 @@ function initSettingsUI() {
   const inputIeee = document.getElementById('setting-ieee-key');
   const inputElsevier = document.getElementById('setting-elsevier-key');
 
+  const btnPresetEnf = document.getElementById('btn-preset-enformation');
+  const btnPresetEnfHost = document.getElementById('btn-preset-enformation-host');
+  const btnPresetClear = document.getElementById('btn-preset-proxy-clear');
+  const proxyBadge = document.getElementById('proxy-status-badge');
+
   inputBackend.value = state.settings.backendUrl;
   inputEzproxy.value = state.settings.ezproxy;
   inputGemini.value = state.settings.geminiKey;
   if (inputIeee) inputIeee.value = state.settings.ieeeKey;
   inputElsevier.value = state.settings.elsevierKey;
 
+  updateProxyBadge();
+
+  if (btnPresetEnf) {
+    btnPresetEnf.addEventListener('click', () => {
+      inputEzproxy.value = DEFAULT_ENFORMATION_PROXY;
+      showToast('Preset E-nformation (Acces Mobil) selectat. Apasă Salvează.');
+    });
+  }
+  if (btnPresetEnfHost) {
+    btnPresetEnfHost.addEventListener('click', () => {
+      inputEzproxy.value = '.am.e-nformation.ro';
+      showToast('Mod Host (.am.e-nformation.ro) selectat. Apasă Salvează.');
+    });
+  }
+  if (btnPresetClear) {
+    btnPresetClear.addEventListener('click', () => {
+      inputEzproxy.value = '';
+      showToast('Proxy dezactivat. Apasă Salvează pentru a aplica.');
+    });
+  }
+
   btnOpen.addEventListener('click', () => modal.classList.remove('hidden'));
+  if (proxyBadge) {
+    proxyBadge.addEventListener('click', () => modal.classList.remove('hidden'));
+  }
   btnClose.addEventListener('click', () => modal.classList.add('hidden'));
   modal.addEventListener('click', (e) => {
     if (e.target.id === 'settings-modal') modal.classList.add('hidden');
@@ -221,9 +253,66 @@ function initSettingsUI() {
     localStorage.setItem('scholar_elsevier_key', state.settings.elsevierKey);
 
     modal.classList.add('hidden');
+    updateProxyBadge();
+    if (state.papers.length) renderPaperCards();
     checkBackendHealth();
     showToast('Setările au fost salvate cu succes!');
   });
+}
+
+function isEnformationProxy(proxyVal) {
+  return Boolean(proxyVal && proxyVal.toLowerCase().includes('e-nformation'));
+}
+
+function getProxyLabel() {
+  return isEnformationProxy(state.settings.ezproxy) ? 'Via E-nformation' : 'Via Proxy Instituțional';
+}
+
+function updateProxyBadge() {
+  const badge = document.getElementById('proxy-status-badge');
+  const text = document.getElementById('proxy-status-text');
+  if (!badge || !text) return;
+
+  const proxy = (state.settings.ezproxy || '').trim();
+  if (!proxy) {
+    badge.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] text-slate-500 font-medium transition';
+    text.textContent = 'Proxy: Off';
+  } else if (isEnformationProxy(proxy)) {
+    badge.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[11px] text-indigo-800 font-medium transition';
+    text.textContent = 'E-nformation: Activ';
+  } else {
+    badge.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[11px] text-blue-800 font-medium transition';
+    text.textContent = 'EZProxy: Activ';
+  }
+}
+
+function buildProxyUrl(paper) {
+  const rawProxy = (state.settings.ezproxy || '').trim();
+  if (!rawProxy || !paper) return '';
+
+  const targetUrl = paper.landingUrl || (paper.doi ? `https://doi.org/${paper.doi}` : '');
+  if (!targetUrl) return '';
+
+  // Hostname-rewrite mode (e.g. ".am.e-nformation.ro" or "am.e-nformation.ro")
+  if (rawProxy.startsWith('.') || !/^https?:\/\//i.test(rawProxy)) {
+    try {
+      const parsed = new URL(targetUrl);
+      const suffix = rawProxy.replace(/^\.+/, '').replace(/\/+$/, '');
+      const rewrittenHost = `${parsed.hostname.replace(/\./g, '-')}.${suffix}`;
+      return `${parsed.protocol}//${rewrittenHost}${parsed.pathname}${parsed.search}${parsed.hash}`;
+    } catch {
+      return '';
+    }
+  }
+
+  // Standard EZProxy prefix mode (e.g. "https://am.e-nformation.ro/login?url=")
+  // EZProxy expects the target URL unencoded after ?url=
+  let prefix = rawProxy;
+  if (!prefix.includes('?')) {
+    prefix = prefix.replace(/\/+$/, '');
+    prefix = prefix.endsWith('/login') ? `${prefix}?url=` : `${prefix}/login?url=`;
+  }
+  return `${prefix}${targetUrl}`;
 }
 
 function normalizeBackendPaper(p) {
@@ -647,6 +736,11 @@ function renderPaperCards() {
       : '';
 
     const formattedAuthors = paper.authors.slice(0, 4).join(', ') + (paper.authors.length > 4 ? ' et al.' : '');
+    const proxyUrl = buildProxyUrl(paper);
+    const proxyLabel = getProxyLabel();
+    const proxyBtnStyle = !paper.isOpenAccess
+      ? 'color: #3730a3; background-color: #eef2ff; border: 1px solid #a5b4fc; font-weight: 600; padding: 3px 8px; border-radius: 4px; text-decoration: none;'
+      : 'color: #4338ca; background-color: #f8fafc; border: 1px solid #cbd5e1; padding: 3px 8px; border-radius: 4px; text-decoration: none;';
 
     return `
       <article id="paper-card-${paper.id}" class="paper-entry space-y-2" style="background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 1rem 1.25rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
@@ -681,6 +775,12 @@ function renderPaperCards() {
               <a href="${paper.oaPdfUrl}" target="_blank" rel="noopener noreferrer" class="paper-action-link primary" style="color: #065f46; background-color: #ecfdf5; border: 1px solid #6ee7b7; font-weight: 600; padding: 3px 8px; border-radius: 4px; text-decoration: none;">
                 <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
                 <span>Descarcă PDF</span>
+              </a>
+            ` : ''}
+            ${proxyUrl ? `
+              <a href="${escapeHtml(proxyUrl)}" target="_blank" rel="noopener noreferrer" class="paper-action-link" style="${proxyBtnStyle}" title="Deschide articolul autentificat prin contul tău instituțional">
+                <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                <span>${escapeHtml(proxyLabel)}</span>
               </a>
             ` : ''}
             ${paper.landingUrl ? `
@@ -776,8 +876,11 @@ function openPaperModal(paperId) {
     btnPublisher.classList.add('hidden');
   }
 
-  if (state.settings.ezproxy && paper.landingUrl) {
-    btnProxy.href = `${state.settings.ezproxy}${encodeURIComponent(paper.landingUrl)}`;
+  const modalProxyUrl = buildProxyUrl(paper);
+  const modalProxyLabel = document.getElementById('modal-btn-proxy-label');
+  if (modalProxyUrl) {
+    btnProxy.href = modalProxyUrl;
+    if (modalProxyLabel) modalProxyLabel.textContent = getProxyLabel();
     btnProxy.classList.remove('hidden');
   } else {
     btnProxy.classList.add('hidden');
