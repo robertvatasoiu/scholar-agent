@@ -15,7 +15,7 @@
   <!-- Marked for Markdown rendering -->
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=20261214_02">
+  <link rel="stylesheet" href="styles.css?v=20261214_03">
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen font-sans antialiased text-sm">
 
@@ -358,27 +358,44 @@
 
           <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
             <input type="checkbox" id="setting-enformation-enabled" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-            <span>Activează butoanele <strong>Via E-nformation</strong> pe articole</span>
+            <span>Activează butoanele <strong>Via E-nformation</strong> pe articole (19 platforme Anelis Plus)</span>
           </label>
 
-          <!-- Active mapped z.e-nformation.ro hosts -->
-          <div id="enformation-hosts-list" class="space-y-1 bg-slate-50 border border-slate-200 rounded p-2 text-[11px]"></div>
-
-          <!-- Add / update any z.e-nformation.ro URL -->
-          <div class="flex gap-1.5">
+          <!-- Institution code for z.e-nformation.ro/<Institution>?action=source&sourceID=... -->
+          <div class="flex items-center gap-2">
+            <label for="setting-enformation-inst" class="text-[11px] font-medium text-slate-600 shrink-0">Cod instituție:</label>
             <input
               type="text"
-              id="input-add-enformation-url"
-              placeholder="Lipește un URL z.e-nformation.ro (ex: Springer, Wiley, ACM...)"
-              class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded text-slate-900 text-xs focus:border-indigo-600 focus:outline-none font-mono"
+              id="setting-enformation-inst"
+              placeholder="PoliBuc"
+              class="w-36 px-2 py-1 bg-white border border-slate-300 rounded text-slate-900 text-xs focus:border-indigo-600 focus:outline-none font-mono"
             />
-            <button type="button" id="btn-add-enformation-url" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-medium transition shrink-0">
-              Adaugă
-            </button>
+            <span class="text-[11px] text-slate-400 truncate">z.e-nformation.ro/<strong>PoliBuc</strong></span>
           </div>
+
           <span class="text-[11px] text-slate-500 block leading-snug">
-            <strong>IEEE Xplore</strong> și <strong>ScienceDirect</strong> (PoliBuc) sunt deja configurate. Pentru altă editură, deschide-o o dată din <em>Profil Instituțional</em> și lipește link-ul <code>...-y-https-....z.e-nformation.ro</code> aici.
+            Toate cele <strong>19 platforme PoliBuc</strong> (IEEE, ScienceDirect, Springer, Wiley, Nature, T&amp;F, SAGE, ACS, AIP, APS, IOP, RSC, IET, Emerald, De Gruyter, CABI, ProQuest, Scopus, WoS) se deschid direct prin link-ul stabil E-nformation și îți copiază automat DOI-ul în clipboard.
           </span>
+
+          <!-- Optional active session HAN host overrides for direct deep-linking -->
+          <details class="pt-1">
+            <summary class="text-[11px] text-indigo-700 cursor-pointer hover:underline">Opțional: link-uri directe de sesiune (<code>*-y-https-*.z.e-nformation.ro</code>)</summary>
+            <div class="mt-1.5 space-y-1.5">
+              <div id="enformation-hosts-list" class="space-y-1 bg-slate-50 border border-slate-200 rounded p-2 text-[11px]"></div>
+              <div class="flex gap-1.5">
+                <input
+                  type="text"
+                  id="input-add-enformation-url"
+                  placeholder="Lipește un URL activ z.e-nformation.ro pentru deep-link direct"
+                  class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded text-slate-900 text-xs focus:border-indigo-600 focus:outline-none font-mono"
+                />
+                <button type="button" id="btn-add-enformation-url" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-medium transition shrink-0">
+                  Adaugă
+                </button>
+              </div>
+              <span class="text-[10px] text-slate-400 block">Notă: codurile <code>0d1...x5...</code> se schimbă între sesiuni; link-ul stabil <code>action=source</code> de mai sus nu expiră niciodată.</span>
+            </div>
+          </details>
 
           <!-- Optional fallback EZProxy -->
           <details class="pt-1">
@@ -458,6 +475,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=20261214_02"></script>
+  <script src="app.js?v=20261214_03"></script>
 </body>
 </html>

@@ -3,25 +3,18 @@
  * Integrat cu FastAPI Semantic RAG Backend & Client-Side Fallback
  */
 
-// Default E-nformation HAN (z.e-nformation.ro) hosts for PoliBuc
-const DEFAULT_ENFORMATION_HOSTS = {
-  'ieeexplore.ieee.org': '0d106x5ta-y-https-ieeexplore-ieee-org.z.e-nformation.ro',
-  'www.sciencedirect.com': '0d10dx5tf-y-https-www-sciencedirect-com.z.e-nformation.ro'
-};
-
+// Optional active-session E-nformation HAN hosts (user-added; session tokens rotate per session)
 function loadEnformationHosts() {
   try {
-    const raw = localStorage.getItem('scholar_enformation_hosts');
+    const raw = localStorage.getItem('scholar_enformation_hosts_v2');
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object') {
-        return { ...DEFAULT_ENFORMATION_HOSTS, ...parsed };
-      }
+      if (parsed && typeof parsed === 'object') return parsed;
     }
   } catch (e) {
-    // fallback to defaults
+    // ignore
   }
-  return { ...DEFAULT_ENFORMATION_HOSTS };
+  return {};
 }
 
 const _savedEzproxy = localStorage.getItem('scholar_ezproxy');
@@ -44,6 +37,7 @@ const state = {
   settings: {
     backendUrl: localStorage.getItem('scholar_backend_url') || (window.location.port === '8000' ? '' : 'http://localhost:8000'),
     enformationEnabled: _savedEnfEnabled === null ? true : _savedEnfEnabled === 'true',
+    enformationInstitution: localStorage.getItem('scholar_enformation_inst') || 'PoliBuc',
     enformationHosts: loadEnformationHosts(),
     ezproxy: _cleanEzproxy,
     geminiKey: localStorage.getItem('scholar_gemini_key') || '',
@@ -223,12 +217,14 @@ function initSettingsUI() {
   const inputElsevier = document.getElementById('setting-elsevier-key');
 
   const chkEnfEnabled = document.getElementById('setting-enformation-enabled');
+  const inputEnfInst = document.getElementById('setting-enformation-inst');
   const inputAddEnfUrl = document.getElementById('input-add-enformation-url');
   const btnAddEnfUrl = document.getElementById('btn-add-enformation-url');
   const proxyBadge = document.getElementById('proxy-status-badge');
 
   inputBackend.value = state.settings.backendUrl;
   if (chkEnfEnabled) chkEnfEnabled.checked = state.settings.enformationEnabled;
+  if (inputEnfInst) inputEnfInst.value = state.settings.enformationInstitution;
   if (inputEzproxy) inputEzproxy.value = state.settings.ezproxy;
   inputGemini.value = state.settings.geminiKey;
   if (inputIeee) inputIeee.value = state.settings.ieeeKey;
@@ -245,11 +241,11 @@ function initSettingsUI() {
         return;
       }
       state.settings.enformationHosts[parsed.originHost] = parsed.hanHost;
-      localStorage.setItem('scholar_enformation_hosts', JSON.stringify(state.settings.enformationHosts));
+      localStorage.setItem('scholar_enformation_hosts_v2', JSON.stringify(state.settings.enformationHosts));
       inputAddEnfUrl.value = '';
       renderEnformationHostsList();
       if (state.papers.length) renderPaperCards();
-      showToast(`Adăugat E-nformation pentru ${parsed.label} (${parsed.originHost})!`);
+      showToast(`Adăugat link direct de sesiune pentru ${parsed.label}!`);
     });
   }
 
@@ -271,6 +267,7 @@ function initSettingsUI() {
   btnSave.addEventListener('click', () => {
     state.settings.backendUrl = inputBackend.value.trim();
     state.settings.enformationEnabled = chkEnfEnabled ? chkEnfEnabled.checked : true;
+    state.settings.enformationInstitution = (inputEnfInst ? inputEnfInst.value.trim() : '') || 'PoliBuc';
     state.settings.ezproxy = inputEzproxy ? inputEzproxy.value.trim() : '';
     state.settings.geminiKey = inputGemini.value.trim();
     state.settings.ieeeKey = inputIeee ? inputIeee.value.trim() : '';
@@ -278,7 +275,8 @@ function initSettingsUI() {
 
     localStorage.setItem('scholar_backend_url', state.settings.backendUrl);
     localStorage.setItem('scholar_enformation_enabled', String(state.settings.enformationEnabled));
-    localStorage.setItem('scholar_enformation_hosts', JSON.stringify(state.settings.enformationHosts));
+    localStorage.setItem('scholar_enformation_inst', state.settings.enformationInstitution);
+    localStorage.setItem('scholar_enformation_hosts_v2', JSON.stringify(state.settings.enformationHosts));
     localStorage.setItem('scholar_ezproxy', state.settings.ezproxy);
     localStorage.setItem('scholar_gemini_key', state.settings.geminiKey);
     localStorage.setItem('scholar_ieee_key', state.settings.ieeeKey);
@@ -292,10 +290,11 @@ function initSettingsUI() {
   });
 }
 
-// Known publisher metadata for E-nformation HAN routing (all PoliBuc Anelis Plus subscriptions + major publishers)
+// Known publisher metadata for E-nformation HAN routing (all 19 verified PoliBuc Anelis Plus sourceIDs)
 const PUBLISHER_RULES = [
   {
     key: 'ieeexplore.ieee.org',
+    sourceId: 'IEEE_IEL_AnelisPlus',
     label: 'IEEE Xplore',
     shortLabel: 'IEEE',
     hostPatterns: ['ieeexplore.ieee.org'],
@@ -305,6 +304,7 @@ const PUBLISHER_RULES = [
   },
   {
     key: 'www.sciencedirect.com',
+    sourceId: 'ScienceDirectEbooks_AnelisPlus',
     label: 'ScienceDirect',
     shortLabel: 'ScienceDirect',
     hostPatterns: ['sciencedirect.com'],
@@ -314,6 +314,7 @@ const PUBLISHER_RULES = [
   },
   {
     key: 'link.springer.com',
+    sourceId: 'SpringerLink_AnelisPlus',
     label: 'SpringerLink',
     shortLabel: 'Springer',
     hostPatterns: ['link.springer.com', 'springer.com'],
@@ -323,6 +324,7 @@ const PUBLISHER_RULES = [
   },
   {
     key: 'www.nature.com',
+    sourceId: 'Nature_AnelisPlus',
     label: 'Nature',
     shortLabel: 'Nature',
     hostPatterns: ['nature.com'],
@@ -332,6 +334,7 @@ const PUBLISHER_RULES = [
   },
   {
     key: 'onlinelibrary.wiley.com',
+    sourceId: 'WileyJournals_AnelisPlus',
     label: 'Wiley',
     shortLabel: 'Wiley',
     hostPatterns: ['onlinelibrary.wiley.com', 'wiley.com'],
@@ -340,16 +343,18 @@ const PUBLISHER_RULES = [
     searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/doi/${doi}` : `https://${hanHost}/action/doSearch?AllField=${encodeURIComponent(query)}`
   },
   {
-    key: 'ietresearch.onlinelibrary.wiley.com',
+    key: 'digital-library.theiet.org',
+    sourceId: 'IETDL_AnelisPlus',
     label: 'IET Journals',
     shortLabel: 'IET',
-    hostPatterns: ['ietresearch.onlinelibrary.wiley.com', 'theiet.org'],
+    hostPatterns: ['digital-library.theiet.org', 'ietresearch.onlinelibrary.wiley.com', 'theiet.org'],
     doiPrefixes: ['10.1049/'],
     publisherRegex: /institution of engineering and technology|\biet\b/i,
     searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/doi/${doi}` : `https://${hanHost}/action/doSearch?AllField=${encodeURIComponent(query)}`
   },
   {
     key: 'www.tandfonline.com',
+    sourceId: 'TandFJournals_AnelisPlus',
     label: 'Taylor & Francis',
     shortLabel: 'T&F',
     hostPatterns: ['tandfonline.com'],
@@ -359,6 +364,7 @@ const PUBLISHER_RULES = [
   },
   {
     key: 'journals.sagepub.com',
+    sourceId: 'SageJournals_AnelisPlus',
     label: 'SAGE Journals',
     shortLabel: 'SAGE',
     hostPatterns: ['sagepub.com'],
@@ -368,6 +374,7 @@ const PUBLISHER_RULES = [
   },
   {
     key: 'pubs.acs.org',
+    sourceId: 'ACS_AnelisPlus',
     label: 'ACS Publications',
     shortLabel: 'ACS',
     hostPatterns: ['pubs.acs.org'],
@@ -376,16 +383,18 @@ const PUBLISHER_RULES = [
     searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/doi/${doi}` : `https://${hanHost}/action/doSearch?AllField=${encodeURIComponent(query)}`
   },
   {
-    key: 'pubs.aip.org',
+    key: 'scitation.org',
+    sourceId: 'AIP_AnelisPlus',
     label: 'AIP Publishing',
     shortLabel: 'AIP',
-    hostPatterns: ['pubs.aip.org', 'aip.scitation.org'],
+    hostPatterns: ['pubs.aip.org', 'scitation.org'],
     doiPrefixes: ['10.1063/'],
     publisherRegex: /american institute of physics|\baip\b/i,
     searchUrl: (hanHost, query) => `https://${hanHost}/search-results?q=${encodeURIComponent(query)}`
   },
   {
     key: 'journals.aps.org',
+    sourceId: 'APS_AnelisPlus',
     label: 'APS Journals',
     shortLabel: 'APS',
     hostPatterns: ['journals.aps.org'],
@@ -395,6 +404,7 @@ const PUBLISHER_RULES = [
   },
   {
     key: 'iopscience.iop.org',
+    sourceId: 'IOPJournals_AnelisPlus',
     label: 'IOPscience',
     shortLabel: 'IOP',
     hostPatterns: ['iopscience.iop.org'],
@@ -404,6 +414,7 @@ const PUBLISHER_RULES = [
   },
   {
     key: 'pubs.rsc.org',
+    sourceId: 'RSCJournals_AnelisPlus',
     label: 'Royal Society of Chemistry',
     shortLabel: 'RSC',
     hostPatterns: ['pubs.rsc.org'],
@@ -413,6 +424,7 @@ const PUBLISHER_RULES = [
   },
   {
     key: 'www.emerald.com',
+    sourceId: 'EmeraldeBooks_AnelisPlus',
     label: 'Emerald Insight',
     shortLabel: 'Emerald',
     hostPatterns: ['emerald.com'],
@@ -421,7 +433,8 @@ const PUBLISHER_RULES = [
     searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/insight/content/doi/${doi}/full/html` : `https://${hanHost}/insight/search?q=${encodeURIComponent(query)}`
   },
   {
-    key: 'www.degruyter.com',
+    key: 'www.degruyterbrill.com',
+    sourceId: 'DeGruytereBooks_AnelisPlus',
     label: 'De Gruyter',
     shortLabel: 'De Gruyter',
     hostPatterns: ['degruyter.com', 'degruyterbrill.com'],
@@ -431,6 +444,7 @@ const PUBLISHER_RULES = [
   },
   {
     key: 'www.cabidigitallibrary.org',
+    sourceId: 'CabiDL_AnelisPlus',
     label: 'CABI Digital Library',
     shortLabel: 'CABI',
     hostPatterns: ['cabidigitallibrary.org'],
@@ -439,34 +453,8 @@ const PUBLISHER_RULES = [
     searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/doi/${doi}` : `https://${hanHost}/action/doSearch?AllField=${encodeURIComponent(query)}`
   },
   {
-    key: 'dl.acm.org',
-    label: 'ACM DL',
-    shortLabel: 'ACM',
-    hostPatterns: ['dl.acm.org', 'acm.org'],
-    doiPrefixes: ['10.1145/'],
-    publisherRegex: /association for computing machinery|\bacm\b/i,
-    searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/doi/${doi}` : `https://${hanHost}/action/doSearch?AllField=${encodeURIComponent(query)}`
-  },
-  {
-    key: 'academic.oup.com',
-    label: 'Oxford Academic',
-    shortLabel: 'Oxford',
-    hostPatterns: ['academic.oup.com'],
-    doiPrefixes: ['10.1093/'],
-    publisherRegex: /oxford university press/i,
-    searchUrl: (hanHost, query) => `https://${hanHost}/search-results?q=${encodeURIComponent(query)}`
-  },
-  {
-    key: 'www.cambridge.org',
-    label: 'Cambridge Core',
-    shortLabel: 'Cambridge',
-    hostPatterns: ['cambridge.org'],
-    doiPrefixes: ['10.1017/'],
-    publisherRegex: /cambridge university press/i,
-    searchUrl: (hanHost, query) => `https://${hanHost}/core/search?q=${encodeURIComponent(query)}`
-  },
-  {
     key: 'www.proquest.com',
+    sourceId: 'PQCentral_AnelisPlus',
     label: 'ProQuest Central',
     shortLabel: 'ProQuest',
     hostPatterns: ['proquest.com'],
@@ -476,6 +464,7 @@ const PUBLISHER_RULES = [
   },
   {
     key: 'www.scopus.com',
+    sourceId: 'Scopus_AnelisPlus',
     label: 'Scopus',
     shortLabel: 'Scopus',
     hostPatterns: ['scopus.com'],
@@ -485,6 +474,7 @@ const PUBLISHER_RULES = [
   },
   {
     key: 'www.webofscience.com',
+    sourceId: 'ClarivateWoS_AnelisPlus',
     label: 'Web of Science',
     shortLabel: 'WoS',
     hostPatterns: ['webofscience.com'],
@@ -553,7 +543,7 @@ function renderEnformationHostsList() {
 
 function removeEnformationHost(originHost) {
   delete state.settings.enformationHosts[originHost];
-  localStorage.setItem('scholar_enformation_hosts', JSON.stringify(state.settings.enformationHosts));
+  localStorage.setItem('scholar_enformation_hosts_v2', JSON.stringify(state.settings.enformationHosts));
   renderEnformationHostsList();
   if (state.papers.length) renderPaperCards();
 }
@@ -563,10 +553,10 @@ function updateProxyBadge() {
   const text = document.getElementById('proxy-status-text');
   if (!badge || !text) return;
 
-  const hostCount = Object.keys(state.settings.enformationHosts || {}).length;
   if (state.settings.enformationEnabled) {
+    const inst = state.settings.enformationInstitution || 'PoliBuc';
     badge.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[11px] text-indigo-800 font-medium transition';
-    text.textContent = `E-nformation (${hostCount} surse)`;
+    text.textContent = `E-nformation (${inst})`;
   } else if ((state.settings.ezproxy || '').trim()) {
     badge.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[11px] text-blue-800 font-medium transition';
     text.textContent = 'EZProxy: Activ';
@@ -585,8 +575,9 @@ function resolveProxyAction(paper) {
   // 1. E-nformation HAN (z.e-nformation.ro) mode
   if (state.settings.enformationEnabled) {
     const hosts = state.settings.enformationHosts || {};
+    const inst = encodeURIComponent(state.settings.enformationInstitution || 'PoliBuc');
 
-    // 1a. Direct hostname match if landingUrl is already on a publisher domain
+    // 1a. Optional active-session direct hostname match (if user pasted an active session HAN host)
     if (landingUrl) {
       try {
         const parsed = new URL(landingUrl);
@@ -607,32 +598,42 @@ function resolveProxyAction(paper) {
       }
     }
 
-    // 1b. Match publisher via DOI prefix or publisher name (handles doi.org links from OpenAlex/Crossref)
+    // 1b. Match publisher against all 19 verified Anelis Plus sourceIDs
     for (const rule of PUBLISHER_RULES) {
-      const hanHost = hosts[rule.key];
-      if (!hanHost) continue;
-
       const doiMatch = cleanDoi && rule.doiPrefixes.some(p => cleanDoi.toLowerCase().startsWith(p));
       const pubMatch = paper.publisher && rule.publisherRegex.test(paper.publisher);
       const urlMatch = landingUrl && rule.hostPatterns.some(hp => landingUrl.toLowerCase().includes(hp));
 
       if (doiMatch || pubMatch || urlMatch) {
-        const query = cleanDoi || paper.title;
-        return {
-          url: rule.searchUrl(hanHost, query, cleanDoi),
-          label: `Via E-nformation (${rule.shortLabel})`,
-          mode: 'direct'
-        };
+        // If user also added an active-session HAN host for this publisher, deep-link directly!
+        const activeHanHost = hosts[rule.key];
+        if (activeHanHost) {
+          const query = cleanDoi || paper.title;
+          return {
+            url: rule.searchUrl(activeHanHost, query, cleanDoi),
+            label: `Via E-nformation (${rule.shortLabel})`,
+            mode: 'direct'
+          };
+        }
+        // Otherwise use the permanent, non-expiring z.e-nformation.ro/<inst>?action=source&sourceID=... link + auto-copy DOI
+        if (rule.sourceId) {
+          return {
+            url: `https://z.e-nformation.ro/${inst}?action=source&sourceID=${encodeURIComponent(rule.sourceId)}`,
+            label: `Via E-nformation (${rule.shortLabel})`,
+            publisherLabel: rule.label,
+            mode: 'source'
+          };
+        }
       }
     }
 
-    // 1c. Publisher not yet mapped in z.e-nformation.ro hosts -> copy DOI + open E-nformation portal
+    // 1c. Other paywalled publisher -> copy DOI + open E-nformation resources list
     if (!paper.isOpenAccess && (cleanDoi || paper.title)) {
       return {
-        url: null,
+        url: 'https://www.e-nformation.ro/profil-acces/#resurse',
         label: 'Via E-nformation (Copiază DOI)',
-        mode: 'portal',
-        copyText: cleanDoi || paper.title
+        publisherLabel: 'E-nformation',
+        mode: 'source'
       };
     }
   }
@@ -669,7 +670,7 @@ function resolveProxyAction(paper) {
   return null;
 }
 
-function openEnformationPortalWithCopy(paperId) {
+function openEnformationSourceWithCopy(paperId, targetUrl, publisherLabel) {
   const paper = state.papers.find(p => p.id === paperId);
   const cleanDoi = paper && paper.doi ? paper.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').trim() : '';
   const textToCopy = cleanDoi || (paper ? paper.title : '');
@@ -677,10 +678,10 @@ function openEnformationPortalWithCopy(paperId) {
     navigator.clipboard.writeText(textToCopy).catch(() => {});
   }
   showToast(cleanDoi
-    ? `DOI (${cleanDoi}) copiat! Deschid E-nformation — poți adăuga domeniul editurii în Setări pentru 1-click.`
-    : 'Titlul a fost copiat! Deschid E-nformation...'
+    ? `DOI (${cleanDoi}) copiat! Lipește (Cmd+V / Ctrl+V) în căutarea ${publisherLabel || 'E-nformation'}.`
+    : `Titlul a fost copiat! Deschid ${publisherLabel || 'E-nformation'}...`
   );
-  window.open('https://www.e-nformation.ro/', '_blank', 'noopener,noreferrer');
+  window.open(targetUrl, '_blank', 'noopener,noreferrer');
 }
 
 function normalizeBackendPaper(p) {
@@ -1149,8 +1150,8 @@ function renderPaperCards() {
                 <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
                 <span>${escapeHtml(proxyAction.label)}</span>
               </a>
-            ` : (proxyAction && proxyAction.mode === 'portal' ? `
-              <button onclick="openEnformationPortalWithCopy('${paper.id}')" class="paper-action-link" style="${proxyBtnStyle}" title="Copiază DOI-ul și deschide E-nformation">
+            ` : (proxyAction && proxyAction.mode === 'source' ? `
+              <button onclick="openEnformationSourceWithCopy('${paper.id}', '${escapeHtml(proxyAction.url)}', '${escapeHtml(proxyAction.publisherLabel || 'E-nformation')}')" class="paper-action-link" style="${proxyBtnStyle}" title="Copiază DOI-ul în clipboard și deschide platforma autentificată prin E-nformation">
                 <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
                 <span>${escapeHtml(proxyAction.label)}</span>
               </button>
@@ -1255,11 +1256,11 @@ function openPaperModal(paperId) {
     btnProxy.onclick = null;
     if (modalProxyLabel) modalProxyLabel.textContent = modalProxyAction.label;
     btnProxy.classList.remove('hidden');
-  } else if (modalProxyAction && modalProxyAction.mode === 'portal') {
-    btnProxy.href = 'https://www.e-nformation.ro/';
+  } else if (modalProxyAction && modalProxyAction.mode === 'source') {
+    btnProxy.href = modalProxyAction.url;
     btnProxy.onclick = (e) => {
       e.preventDefault();
-      openEnformationPortalWithCopy(paper.id);
+      openEnformationSourceWithCopy(paper.id, modalProxyAction.url, modalProxyAction.publisherLabel);
     };
     if (modalProxyLabel) modalProxyLabel.textContent = modalProxyAction.label;
     btnProxy.classList.remove('hidden');
