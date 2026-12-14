@@ -60,7 +60,8 @@ Pentru orice articol unde abstractul lipsește din indexul inițial, backend-ul 
 * Identifică instant dacă un articol poate fi descărcat gratuit (arXiv, PubMed Central, repository universitar).
 * În fereastra de detalii a fiecărui articol, interoghează live **API-ul Unpaywall** pentru a afișa statusul real OA și a oferi butonul **PDF Gratuit** dacă există o copie legală gratuită.
 
-### 6. Interfață Modernă (Light / Dark Mode, Paginare & BibTeX)
+### 6. Interfață Modernă (Filtrare pe Ani, Light / Dark Mode, Paginare & BibTeX)
+* **Filtrare pe interval de ani (`De la` – `Până la` + preset-uri `Ultimii 2 ani` / `Ultimii 5 ani`):** funcționează atât în modul **Client Direct** (OpenAlex), cât și în **Backend FastAPI** (OpenAlex, IEEE Xplore și Crossref), inclusiv pe paginarea *Încarcă încă*.
 * **Temă Dark / Light** comutabilă din header (salvată automat în `localStorage`).
 * **Resetare rapidă a căutării:** click pe logo-ul **ScholarAgent** din header sau pe butonul **`×`** din bara de căutare șterge căutarea curentă și revine la pagina inițială.
 * **Limită configurabilă (`25 / 50 / 100`) & paginare (`Încarcă încă ...`)**, filtre (*Toate / Doar Open Access / Paywalled*), sortare (*Relevanță semantică / Citări / Cele mai recente*) și **export BibTeX** individual sau complet (`.bib`).
@@ -85,7 +86,7 @@ https://z.e-nformation.ro/<CodInstituție>?action=source&sourceID=<ID>&url=<URL_
 ### Cele 19 platforme Anelis Plus suportate nativ
 `IEEE Xplore` (`IEEE_IEL_AnelisPlus`) • `ScienceDirect / Elsevier` (`ScienceDirectEbooks_AnelisPlus`) • `SpringerLink` (`SpringerLink_AnelisPlus`) • `Wiley` (`WileyJournals_AnelisPlus`) • `Nature` (`Nature_AnelisPlus`) • `Taylor & Francis` (`TandFJournals_AnelisPlus`) • `SAGE Journals` (`SageJournals_AnelisPlus`) • `ACS Publications` (`ACS_AnelisPlus`) • `AIP Publishing` (`AIP_AnelisPlus`) • `APS Journals` (`APS_AnelisPlus`) • `IOPscience` (`IOPJournals_AnelisPlus`) • `Royal Society of Chemistry` (`RSCJournals_AnelisPlus`) • `IET Journals` (`IETDL_AnelisPlus`) • `Emerald Insight` (`EmeraldeBooks_AnelisPlus`) • `De Gruyter` (`DeGruytereBooks_AnelisPlus`) • `CABI Digital Library` (`CabiDL_AnelisPlus`) • `ProQuest Central` (`PQCentral_AnelisPlus`) • `Scopus` (`Scopus_AnelisPlus`) • `Web of Science` (`ClarivateWoS_AnelisPlus`).
 
-*(Opțional, în **Setări** poți adăuga și un prefix **EZProxy** personalizat pentru alte universități sau link-uri directe de sesiune `*-y-https-*.z.e-nformation.ro`.)*
+*(Fix **IEEE Xplore „Max challenge attempts exceeded”**: dacă IEEE afișează această eroare pe un subdomeniu nou `z.e-nformation.ro`, dă un refresh pe pagina IEEE, apoi lipește URL-ul `0d106...-y-https-ieeexplore-ieee-org.z.e-nformation.ro` în caseta dedicată din fereastra articolului sau în **Setări**. Toate articolele IEEE vor reutiliza aceeași sesiune și îți apare și butonul direct **PDF IEEE**. Opțional, în **Setări** poți adăuga și un prefix **EZProxy** personalizat pentru alte universități.)*
 
 ---
 

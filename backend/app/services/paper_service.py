@@ -27,6 +27,8 @@ class PaperService:
         query: str,
         limit: int = 25,
         page: int = 1,
+        year_from: Optional[int] = None,
+        year_to: Optional[int] = None,
         email: Optional[str] = None,
         ieee_key: Optional[str] = None,
         elsevier_key: Optional[str] = None,
@@ -36,13 +38,18 @@ class PaperService:
         used_email = email or self.polite_email
         clean_query = query.strip()
 
+        if year_from and year_to and year_from > year_to:
+            year_from, year_to = year_to, year_from
+
         papers: List[Paper] = []
         existing_dois = set()
 
         # 1. Fetch from IEEE Xplore REST API dacă există cheie IEEE (doar la prima pagină)
         if ieee_key and page == 1:
             try:
-                ieee_articles = await self._fetch_ieee_xplore(clean_query, limit=min(limit, 25), api_key=ieee_key)
+                ieee_articles = await self._fetch_ieee_xplore(
+                    clean_query, limit=min(limit, 25), api_key=ieee_key, year_from=year_from, year_to=year_to
+                )
                 for item in ieee_articles:
                     ieee_paper = self._normalize_ieee(item)
                     if ieee_paper.doi:
@@ -52,7 +59,9 @@ class PaperService:
                 print(f"IEEE search failed: {e}")
 
         # 2. Fetch from OpenAlex API (Global, acoperă și publicațiile IEEE, Elsevier, Springer etc.)
-        openalex_works = await self._fetch_openalex(clean_query, limit, used_email, page=page)
+        openalex_works = await self._fetch_openalex(
+            clean_query, limit, used_email, page=page, year_from=year_from, year_to=year_to
+        )
         for w in openalex_works:
             paper = self._normalize_openalex(w)
             if paper.doi and paper.doi in existing_dois:
@@ -64,7 +73,9 @@ class PaperService:
         # 3. If results are few, supplement from Crossref
         if len(papers) < 8:
             try:
-                crossref_items = await self._fetch_crossref(clean_query, limit=10, email=used_email)
+                crossref_items = await self._fetch_crossref(
+                    clean_query, limit=10, email=used_email, year_from=year_from, year_to=year_to
+                )
                 for item in crossref_items:
                     cr_paper = self._normalize_crossref(item)
                     if cr_paper.doi and cr_paper.doi in existing_dois:
@@ -102,17 +113,41 @@ class PaperService:
 
         return papers
 
-    async def _fetch_openalex(self, query: str, limit: int, email: str, page: int = 1) -> List[Dict[str, Any]]:
+    async def _fetch_openalex(
+        self,
+        query: str,
+        limit: int,
+        email: str,
+        page: int = 1,
+        year_from: Optional[int] = None,
+        year_to: Optional[int] = None
+    ) -> List[Dict[str, Any]]:
         safe_limit = min(max(limit, 1), 100)
-        url = f"https://api.openalex.org/works?search={urllib.parse.quote(query)}&per_page={safe_limit}&page={page}&mailto={urllib.parse.quote(email)}"
+        filter_part = ""
+        if year_from or year_to:
+            filter_part = f"&filter=publication_year:{year_from or 1900}-{year_to or 2030}"
+        url = f"https://api.openalex.org/works?search={urllib.parse.quote(query)}&per_page={safe_limit}&page={page}{filter_part}&mailto={urllib.parse.quote(email)}"
         async with httpx.AsyncClient(timeout=12.0) as client:
             resp = await client.get(url, headers={"User-Agent": f"ScholarAgent/3.0 (mailto:{email})"})
             if resp.status_code == 200:
                 return resp.json().get("results", [])
         return []
 
-    async def _fetch_crossref(self, query: str, limit: int, email: str) -> List[Dict[str, Any]]:
-        url = f"https://api.crossref.org/works?query={urllib.parse.quote(query)}&rows={limit}&mailto={urllib.parse.quote(email)}"
+    async def _fetch_crossref(
+        self,
+        query: str,
+        limit: int,
+        email: str,
+        year_from: Optional[int] = None,
+        year_to: Optional[int] = None
+    ) -> List[Dict[str, Any]]:
+        filters = []
+        if year_from:
+            filters.append(f"from-pub-date:{year_from}")
+        if year_to:
+            filters.append(f"until-pub-date:{year_to}")
+        filter_part = f"&filter={','.join(filters)}" if filters else ""
+        url = f"https://api.crossref.org/works?query={urllib.parse.quote(query)}&rows={limit}{filter_part}&mailto={urllib.parse.quote(email)}"
         async with httpx.AsyncClient(timeout=10.0) as client:
             resp = await client.get(url, headers={"User-Agent": f"ScholarAgent/3.0 (mailto:{email})"})
             if resp.status_code == 200:
@@ -215,8 +250,20 @@ class PaperService:
             abstract_source=abstract_source
         )
 
-    async def _fetch_ieee_xplore(self, query: str, limit: int, api_key: str) -> List[Dict[str, Any]]:
-        url = f"https://ieeexploreapi.ieee.org/api/v1/search/articles?querytext={urllib.parse.quote(query)}&max_records={limit}&apikey={api_key}&format=json"
+    async def _fetch_ieee_xplore(
+        self,
+        query: str,
+        limit: int,
+        api_key: str,
+        year_from: Optional[int] = None,
+        year_to: Optional[int] = None
+    ) -> List[Dict[str, Any]]:
+        year_part = ""
+        if year_from:
+            year_part += f"&start_year={year_from}"
+        if year_to:
+            year_part += f"&end_year={year_to}"
+        url = f"https://ieeexploreapi.ieee.org/api/v1/search/articles?querytext={urllib.parse.quote(query)}&max_records={limit}{year_part}&apikey={api_key}&format=json"
         async with httpx.AsyncClient(timeout=10.0) as client:
             resp = await client.get(url)
             if resp.status_code == 200:

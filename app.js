@@ -29,6 +29,8 @@ const state = {
   activeFilter: 'all',
   currentSort: 'semantic', // 'semantic', 'citations', 'year_desc'
   limitPerPage: parseInt(localStorage.getItem('scholar_limit') || '25', 10),
+  yearFrom: null,
+  yearTo: null,
   currentPage: 1,
   isLoadingMore: false,
   selectedPaper: null,
@@ -58,6 +60,14 @@ document.addEventListener('DOMContentLoaded', () => {
   checkBackendHealth();
 
   const urlParams = new URLSearchParams(window.location.search);
+  const fromParam = urlParams.get('from');
+  const toParam = urlParams.get('to');
+  const yearFromEl = document.getElementById('year-from');
+  const yearToEl = document.getElementById('year-to');
+  if (yearFromEl && fromParam) yearFromEl.value = fromParam;
+  if (yearToEl && toParam) yearToEl.value = toParam;
+  getYearRange();
+
   const q = urlParams.get('q');
   if (q) {
     const searchInput = document.getElementById('search-query');
@@ -104,11 +114,39 @@ function updateClearSearchButton() {
   btnClear.classList.toggle('hidden', !shouldShow);
 }
 
+function getYearRange() {
+  const fromInput = document.getElementById('year-from');
+  const toInput = document.getElementById('year-to');
+  const clearBtn = document.getElementById('btn-clear-years');
+
+  let yearFrom = fromInput ? parseInt(fromInput.value, 10) : NaN;
+  let yearTo = toInput ? parseInt(toInput.value, 10) : NaN;
+
+  yearFrom = Number.isInteger(yearFrom) && yearFrom >= 1900 && yearFrom <= 2030 ? yearFrom : null;
+  yearTo = Number.isInteger(yearTo) && yearTo >= 1900 && yearTo <= 2030 ? yearTo : null;
+
+  if (yearFrom && yearTo && yearFrom > yearTo) {
+    [yearFrom, yearTo] = [yearTo, yearFrom];
+    if (fromInput) fromInput.value = String(yearFrom);
+    if (toInput) toInput.value = String(yearTo);
+  }
+
+  state.yearFrom = yearFrom;
+  state.yearTo = yearTo;
+
+  if (clearBtn) {
+    clearBtn.classList.toggle('hidden', !yearFrom && !yearTo);
+  }
+  return { yearFrom, yearTo };
+}
+
 function resetSearch() {
   state.currentQuery = '';
   state.papers = [];
   state.filteredPapers = [];
   state.currentPage = 1;
+  state.yearFrom = null;
+  state.yearTo = null;
   state.activeFilter = 'all';
   state.selectedPaper = null;
   state.isSearching = false;
@@ -119,6 +157,12 @@ function resetSearch() {
     searchInput.value = '';
     searchInput.focus();
   }
+  const yearFromInput = document.getElementById('year-from');
+  const yearToInput = document.getElementById('year-to');
+  const clearYearsBtn = document.getElementById('btn-clear-years');
+  if (yearFromInput) yearFromInput.value = '';
+  if (yearToInput) yearToInput.value = '';
+  if (clearYearsBtn) clearYearsBtn.classList.add('hidden');
 
   document.getElementById('results-container').innerHTML = '';
   document.getElementById('results-meta-bar').classList.add('hidden');
@@ -280,6 +324,88 @@ function initEventListeners() {
       executeSearch(topic);
     });
   });
+
+  // Year range inputs & quick presets
+  const yearFromInput = document.getElementById('year-from');
+  const yearToInput = document.getElementById('year-to');
+  const btnClearYears = document.getElementById('btn-clear-years');
+
+  [yearFromInput, yearToInput].forEach(inp => {
+    if (!inp) return;
+    inp.addEventListener('input', () => {
+      if (btnClearYears) {
+        const hasVal = Boolean((yearFromInput && yearFromInput.value.trim()) || (yearToInput && yearToInput.value.trim()));
+        btnClearYears.classList.toggle('hidden', !hasVal);
+      }
+    });
+    inp.addEventListener('change', () => {
+      getYearRange();
+      if (state.currentQuery) executeSearch(state.currentQuery);
+    });
+  });
+
+  document.querySelectorAll('.year-preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const span = parseInt(btn.getAttribute('data-years'), 10);
+      const now = new Date().getFullYear();
+      if (yearFromInput) yearFromInput.value = String(now - span);
+      if (yearToInput) yearToInput.value = String(now);
+      getYearRange();
+      if (state.currentQuery) {
+        executeSearch(state.currentQuery);
+      } else {
+        showToast(`Interval selectat: ${now - span}–${now}`);
+      }
+    });
+  });
+
+  if (btnClearYears) {
+    btnClearYears.addEventListener('click', () => {
+      if (yearFromInput) yearFromInput.value = '';
+      if (yearToInput) yearToInput.value = '';
+      state.yearFrom = null;
+      state.yearTo = null;
+      btnClearYears.classList.add('hidden');
+      if (state.currentQuery) executeSearch(state.currentQuery);
+    });
+  }
+
+  // IEEE session reuse inline controls in Paper Modal
+  const btnModalSaveIeee = document.getElementById('btn-modal-save-ieee-session');
+  const btnModalClearIeee = document.getElementById('btn-modal-clear-ieee-session');
+  if (btnModalSaveIeee) {
+    btnModalSaveIeee.addEventListener('click', () => {
+      const inp = document.getElementById('modal-ieee-session-input');
+      const parsed = parseEnformationHanUrl(inp ? inp.value.trim() : '');
+      if (!parsed) {
+        showToast('URL invalid. Lipește un link de forma https://0d106...-y-https-ieeexplore-ieee-org.z.e-nformation.ro/...');
+        return;
+      }
+      state.settings.enformationHosts[parsed.originHost] = parsed.hanHost;
+      localStorage.setItem('scholar_enformation_hosts_v2', JSON.stringify(state.settings.enformationHosts));
+      if (inp) inp.value = '';
+      if (typeof renderEnformationHostsList === 'function') renderEnformationHostsList();
+      if (state.papers.length) renderPaperCards();
+      if (state.selectedPaper) {
+        updateModalProxyButtons(state.selectedPaper);
+        updateModalIeeeFixBox(state.selectedPaper);
+      }
+      showToast('Sesiunea IEEE a fost salvată! Toate articolele IEEE vor reutiliza acest subdomeniu.');
+    });
+  }
+  if (btnModalClearIeee) {
+    btnModalClearIeee.addEventListener('click', () => {
+      delete state.settings.enformationHosts['ieeexplore.ieee.org'];
+      localStorage.setItem('scholar_enformation_hosts_v2', JSON.stringify(state.settings.enformationHosts));
+      if (typeof renderEnformationHostsList === 'function') renderEnformationHostsList();
+      if (state.papers.length) renderPaperCards();
+      if (state.selectedPaper) {
+        updateModalProxyButtons(state.selectedPaper);
+        updateModalIeeeFixBox(state.selectedPaper);
+      }
+      showToast('Sesiunea IEEE a fost resetată.');
+    });
+  }
 
   // Filter tabs
   document.getElementById('filter-all').addEventListener('click', () => setFilter('all'));
@@ -918,6 +1044,7 @@ async function executeSearch(query) {
 
   const enableSemantic = document.getElementById('chk-semantic-rerank').checked;
   const limit = state.limitPerPage || 25;
+  const { yearFrom, yearTo } = getYearRange();
 
   try {
     let papers = [];
@@ -931,6 +1058,8 @@ async function executeSearch(query) {
           query: query,
           limit: limit,
           page: 1,
+          year_from: yearFrom,
+          year_to: yearTo,
           enable_semantic_rerank: enableSemantic,
           gemini_key: state.settings.geminiKey || null,
           ieee_key: state.settings.ieeeKey || null,
@@ -944,7 +1073,7 @@ async function executeSearch(query) {
       papers = (data.papers || []).map(normalizeBackendPaper);
     } else {
       // Fallback: Client-Side Search Direct din browser
-      papers = await clientSideSearch(query, limit, 1);
+      papers = await clientSideSearch(query, limit, 1, yearFrom, yearTo);
     }
 
     state.papers = papers;
@@ -970,7 +1099,7 @@ async function executeSearch(query) {
     console.error('Search failed:', err);
     // Dacă backend-ul a eșuat la runtime, încearcă fallback client-side
     try {
-      state.papers = await clientSideSearch(query, limit, 1);
+      state.papers = await clientSideSearch(query, limit, 1, yearFrom, yearTo);
       document.getElementById('loading-state').classList.add('hidden');
       document.getElementById('results-meta-bar').classList.remove('hidden');
       document.getElementById('rag-qa-section').classList.remove('hidden');
@@ -1014,6 +1143,7 @@ async function loadMorePapers() {
 
   const limit = state.limitPerPage || 25;
   const nextPage = state.currentPage + 1;
+  const { yearFrom, yearTo } = getYearRange();
 
   try {
     let nextBatch = [];
@@ -1026,6 +1156,8 @@ async function loadMorePapers() {
           query: state.currentQuery,
           limit: limit,
           page: nextPage,
+          year_from: yearFrom,
+          year_to: yearTo,
           enable_semantic_rerank: document.getElementById('chk-semantic-rerank').checked,
           gemini_key: state.settings.geminiKey || null,
           ieee_key: state.settings.ieeeKey || null,
@@ -1038,7 +1170,7 @@ async function loadMorePapers() {
         nextBatch = (data.papers || []).map(normalizeBackendPaper);
       }
     } else {
-      nextBatch = await clientSideSearch(state.currentQuery, limit, nextPage);
+      nextBatch = await clientSideSearch(state.currentQuery, limit, nextPage, yearFrom, yearTo);
     }
 
     if (nextBatch.length > 0) {
@@ -1086,9 +1218,13 @@ async function loadMorePapers() {
 /**
  * Căutare client-side de rezervă dacă backend-ul nu este pornit
  */
-async function clientSideSearch(query, limit = 25, page = 1) {
+async function clientSideSearch(query, limit = 25, page = 1, yearFrom = null, yearTo = null) {
   const safeLimit = Math.min(Math.max(limit, 1), 100);
-  const url = `https://api.openalex.org/works?search=${encodeURIComponent(query)}&per_page=${safeLimit}&page=${page}&mailto=${encodeURIComponent(state.settings.email)}`;
+  let filterPart = '';
+  if (yearFrom || yearTo) {
+    filterPart = `&filter=publication_year:${yearFrom || 1900}-${yearTo || 2030}`;
+  }
+  const url = `https://api.openalex.org/works?search=${encodeURIComponent(query)}&per_page=${safeLimit}&page=${page}${filterPart}&mailto=${encodeURIComponent(state.settings.email)}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error('Eroare OpenAlex API.');
   const data = await res.json();
@@ -1335,7 +1471,7 @@ function renderPaperCards() {
               </a>
             ` : ''}
             ${proxyAction && proxyAction.mode === 'direct' ? `
-              <a href="${escapeHtml(proxyAction.url)}" target="_blank" rel="noopener noreferrer" class="${proxyBtnClass}" title="Deschide articolul direct prin sesiunea ta E-nformation">
+              <a href="${escapeHtml(proxyAction.url)}" target="_blank" rel="noopener" class="${proxyBtnClass}" title="Deschide articolul direct prin sesiunea ta E-nformation">
                 <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
                 <span>${escapeHtml(proxyAction.label)}</span>
               </a>
@@ -1421,7 +1557,6 @@ function openPaperModal(paperId) {
 
   // Buttons
   const btnDownloadPdf = document.getElementById('modal-btn-download-pdf');
-  const btnProxy = document.getElementById('modal-btn-proxy');
   const btnPublisher = document.getElementById('modal-btn-publisher');
 
   if (paper.isOpenAccess && paper.oaPdfUrl) {
@@ -1438,8 +1573,45 @@ function openPaperModal(paperId) {
     btnPublisher.classList.add('hidden');
   }
 
+  updateModalProxyButtons(paper);
+  updateModalIeeeFixBox(paper);
+
+  document.getElementById('modal-bibtex').textContent = generateBibTeX(paper);
+
+  // Trigger live Unpaywall check
+  checkUnpaywallStatus(paper);
+
+  modal.classList.remove('hidden');
+  if (window.lucide) window.lucide.createIcons();
+}
+
+function getIeeeArnumber(paper) {
+  if (!paper) return null;
+  if (paper.landingUrl) {
+    const urlMatch = paper.landingUrl.match(/\/document\/(\d{6,})/);
+    if (urlMatch) return urlMatch[1];
+  }
+  const cleanDoi = paper.doi ? paper.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').trim() : '';
+  const doiMatch = cleanDoi && cleanDoi.match(/\.([1-9]\d{5,})$/);
+  return doiMatch ? doiMatch[1] : null;
+}
+
+function isIeeePaper(paper) {
+  if (!paper) return false;
+  const cleanDoi = paper.doi ? paper.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').trim().toLowerCase() : '';
+  return (
+    cleanDoi.startsWith('10.1109/') ||
+    Boolean(paper.publisher && /\bieee\b/i.test(paper.publisher)) ||
+    Boolean(paper.landingUrl && paper.landingUrl.toLowerCase().includes('ieeexplore.ieee.org'))
+  );
+}
+
+function updateModalProxyButtons(paper) {
+  const btnProxy = document.getElementById('modal-btn-proxy');
   const modalProxyAction = resolveProxyAction(paper);
   const modalProxyLabel = document.getElementById('modal-btn-proxy-label');
+  if (!btnProxy) return;
+
   if (modalProxyAction && modalProxyAction.mode === 'direct') {
     btnProxy.href = modalProxyAction.url;
     btnProxy.onclick = null;
@@ -1457,14 +1629,50 @@ function openPaperModal(paperId) {
     btnProxy.onclick = null;
     btnProxy.classList.add('hidden');
   }
+}
 
-  document.getElementById('modal-bibtex').textContent = generateBibTeX(paper);
+function updateModalIeeeFixBox(paper) {
+  const box = document.getElementById('modal-ieee-fix-box');
+  const activeRow = document.getElementById('modal-ieee-session-active');
+  const setupRow = document.getElementById('modal-ieee-session-setup');
+  const activeHostEl = document.getElementById('modal-ieee-active-host');
+  const homeLink = document.getElementById('modal-ieee-home-link');
+  const btnIeeePdf = document.getElementById('modal-btn-ieee-pdf');
 
-  // Trigger live Unpaywall check
-  checkUnpaywallStatus(paper);
+  if (!box) return;
 
-  modal.classList.remove('hidden');
-  if (window.lucide) window.lucide.createIcons();
+  if (!state.settings.enformationEnabled || !isIeeePaper(paper)) {
+    box.classList.add('hidden');
+    if (btnIeeePdf) btnIeeePdf.classList.add('hidden');
+    return;
+  }
+
+  box.classList.remove('hidden');
+  const inst = encodeURIComponent(state.settings.enformationInstitution || 'PoliBuc');
+  if (homeLink) {
+    homeLink.href = `https://z.e-nformation.ro/${inst}?action=source&sourceID=IEEE_IEL_AnelisPlus`;
+  }
+
+  const activeIeeeHost = (state.settings.enformationHosts || {})['ieeexplore.ieee.org'];
+  const arnumber = getIeeeArnumber(paper);
+
+  if (activeIeeeHost) {
+    if (activeRow) activeRow.classList.remove('hidden');
+    if (setupRow) setupRow.classList.add('hidden');
+    if (activeHostEl) activeHostEl.textContent = activeIeeeHost;
+    if (btnIeeePdf) {
+      if (arnumber) {
+        btnIeeePdf.href = `https://${activeIeeeHost}/stamp/stamp.jsp?tp=&arnumber=${arnumber}`;
+        btnIeeePdf.classList.remove('hidden');
+      } else {
+        btnIeeePdf.classList.add('hidden');
+      }
+    }
+  } else {
+    if (activeRow) activeRow.classList.add('hidden');
+    if (setupRow) setupRow.classList.remove('hidden');
+    if (btnIeeePdf) btnIeeePdf.classList.add('hidden');
+  }
 }
 
 async function checkUnpaywallStatus(paper) {

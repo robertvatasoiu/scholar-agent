@@ -356,6 +356,7 @@ html.dark .text-blue-800 {
 /* Inputs & Selects in Dark Mode */
 html.dark input[type="text"],
 html.dark input[type="password"],
+html.dark input[type="number"],
 html.dark select {
   background-color: #0f172a !important;
   border-color: #334155 !important;

@@ -15,7 +15,7 @@
   <!-- Marked for Markdown rendering -->
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=20261214_08">
+  <link rel="stylesheet" href="styles.css?v=20261214_09">
   <script>
     if (localStorage.getItem('scholar_theme') === 'dark') {
       document.documentElement.classList.add('dark');
@@ -131,6 +131,35 @@
             <button type="button" class="preset-pill px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition" data-topic="Graph Neural Networks in Drug Discovery">GNN Drug Discovery</button>
             <button type="button" class="preset-pill px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition" data-topic="Quantum error correction surface codes">Quantum Error Correction</button>
             <button type="button" class="preset-pill px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition" data-topic="Retrieval-Augmented Generation evaluation metrics">RAG Evaluation</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-100 text-xs text-slate-500">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="inline-flex items-center gap-1 text-slate-600 font-medium text-[11px]">
+              <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
+              <span>Interval ani:</span>
+            </span>
+            <input
+              type="number"
+              id="year-from"
+              min="1900"
+              max="2030"
+              placeholder="De la (ex: 2020)"
+              class="w-28 px-2 py-1 bg-white border border-slate-300 rounded text-slate-900 placeholder-slate-400 text-[11px] focus:outline-none focus:border-blue-600 font-mono"
+            />
+            <span class="text-slate-400">&ndash;</span>
+            <input
+              type="number"
+              id="year-to"
+              min="1900"
+              max="2030"
+              placeholder="Până la (ex: 2026)"
+              class="w-28 px-2 py-1 bg-white border border-slate-300 rounded text-slate-900 placeholder-slate-400 text-[11px] focus:outline-none focus:border-blue-600 font-mono"
+            />
+            <button type="button" class="year-preset-btn px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition" data-years="2">Ultimii 2 ani</button>
+            <button type="button" class="year-preset-btn px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition" data-years="5">Ultimii 5 ani</button>
+            <button type="button" id="btn-clear-years" class="hidden px-2 py-0.5 rounded text-slate-500 hover:text-slate-800 text-[11px] underline transition">Resetează</button>
           </div>
 
           <label class="cursor-pointer inline-flex items-center gap-1.5 text-slate-700 select-none text-[11px]">
@@ -337,6 +366,42 @@
           <p id="modal-unpaywall-info" class="text-[11px] text-slate-500"></p>
         </div>
 
+        <!-- IEEE Xplore Session Reuse Fix Box -->
+        <div id="modal-ieee-fix-box" class="hidden p-3 rounded bg-indigo-50 border border-indigo-200 space-y-2">
+          <div id="modal-ieee-session-active" class="hidden flex items-center justify-between gap-2 flex-wrap">
+            <div class="text-[11px] text-slate-700">
+              <span class="font-semibold text-emerald-700">Sesiune IEEE activă reutilizată</span>
+              <span class="text-slate-400 mx-1">&bull;</span>
+              <code id="modal-ieee-active-host" class="font-mono text-[10px] text-indigo-700"></code>
+            </div>
+            <button type="button" id="btn-modal-clear-ieee-session" class="text-[11px] text-slate-500 hover:text-red-600 underline transition">
+              Resetează
+            </button>
+          </div>
+          <div id="modal-ieee-session-setup" class="space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-[11px] text-slate-700 leading-snug">
+                Primești <em>„Max challenge attempts exceeded”</em> pe IEEE? Deschide o dată IEEE Xplore, dă refresh dacă cere, apoi lipește URL-ul din bara de adrese aici ca toate articolele IEEE să reutilizeze aceeași sesiune:
+              </p>
+              <a id="modal-ieee-home-link" href="https://z.e-nformation.ro/PoliBuc?action=source&sourceID=IEEE_IEL_AnelisPlus" target="_blank" rel="noopener" class="text-[11px] text-indigo-700 font-medium hover:underline shrink-0 inline-flex items-center gap-1">
+                <span>Deschide IEEE Home</span>
+                <i data-lucide="external-link" class="w-3 h-3"></i>
+              </a>
+            </div>
+            <div class="flex gap-1.5">
+              <input
+                type="text"
+                id="modal-ieee-session-input"
+                placeholder="https://0d106...-y-https-ieeexplore-ieee-org.z.e-nformation.ro/..."
+                class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded text-slate-900 text-[11px] focus:border-indigo-600 focus:outline-none font-mono"
+              />
+              <button type="button" id="btn-modal-save-ieee-session" class="px-2.5 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded text-[11px] font-medium transition shrink-0">
+                Salvează sesiunea
+              </button>
+            </div>
+          </div>
+        </div>
+
         <!-- BibTeX Box -->
         <div class="space-y-1">
           <div class="flex items-center justify-between">
@@ -356,9 +421,13 @@
             <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
             <span>PDF Gratuit</span>
           </a>
-          <a id="modal-btn-proxy" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-3 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded text-xs font-medium transition flex items-center gap-1">
+          <a id="modal-btn-proxy" href="#" target="_blank" rel="noopener" class="hidden px-3 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded text-xs font-medium transition flex items-center gap-1">
             <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
             <span id="modal-btn-proxy-label">Via E-nformation</span>
+          </a>
+          <a id="modal-btn-ieee-pdf" href="#" target="_blank" rel="noopener" class="hidden px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded text-xs font-medium transition flex items-center gap-1">
+            <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+            <span>PDF IEEE</span>
           </a>
           <a id="modal-btn-publisher" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded text-xs font-medium transition flex items-center gap-1">
             <i data-lucide="globe" class="w-3.5 h-3.5"></i>
@@ -432,7 +501,7 @@
 
           <!-- Optional active session HAN host overrides for direct deep-linking -->
           <details class="pt-1">
-            <summary class="text-[11px] text-indigo-700 cursor-pointer hover:underline">Opțional: link-uri directe de sesiune (<code>*-y-https-*.z.e-nformation.ro</code>)</summary>
+            <summary class="text-[11px] text-indigo-700 cursor-pointer hover:underline">Fix „Max challenge attempts” pe IEEE Xplore (reutilizează sesiunea activă)</summary>
             <div class="mt-1.5 space-y-1.5">
               <div id="enformation-hosts-list" class="space-y-1 bg-slate-50 border border-slate-200 rounded p-2 text-[11px]"></div>
               <div class="flex gap-1.5">
@@ -570,6 +639,12 @@
           </div>
         </div>
 
+        <!-- IEEE WAF tip -->
+        <div class="flex items-start gap-2 p-2.5 rounded-lg bg-indigo-50 border border-indigo-200 text-[11px] text-slate-700">
+          <i data-lucide="info" class="w-4 h-4 text-indigo-700 shrink-0 mt-0.5"></i>
+          <span>Dacă <strong>IEEE Xplore</strong> afișează <em>„Max challenge attempts exceeded”</em>, dă un refresh pe pagina IEEE, apoi lipește URL-ul <code>0d106...-y-https-ieeexplore-ieee-org.z.e-nformation.ro</code> în caseta dedicată din fereastra articolului sau în <strong>Setări</strong> ca toate articolele IEEE să reutilizeze aceeași sesiune validată.</span>
+        </div>
+
         <!-- Privacy note -->
         <div class="flex items-start gap-2 text-[11px] text-slate-500 px-1">
           <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
@@ -607,6 +682,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=20261214_08"></script>
+  <script src="app.js?v=20261214_09"></script>
 </body>
 </html>

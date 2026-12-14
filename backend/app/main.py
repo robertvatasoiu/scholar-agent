@@ -58,6 +58,8 @@ async def search_academic_papers(req: SearchRequest):
             query=req.query,
             limit=req.limit,
             page=req.page,
+            year_from=req.year_from,
+            year_to=req.year_to,
             email=req.email or settings.DEFAULT_POLITE_EMAIL,
             ieee_key=req.ieee_key or settings.IEEE_API_KEY or None,
             elsevier_key=req.elsevier_key or settings.ELSEVIER_API_KEY or None,
