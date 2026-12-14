@@ -292,7 +292,7 @@ function initSettingsUI() {
   });
 }
 
-// Known publisher metadata for E-nformation HAN routing
+// Known publisher metadata for E-nformation HAN routing (all PoliBuc Anelis Plus subscriptions + major publishers)
 const PUBLISHER_RULES = [
   {
     key: 'ieeexplore.ieee.org',
@@ -340,12 +340,12 @@ const PUBLISHER_RULES = [
     searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/doi/${doi}` : `https://${hanHost}/action/doSearch?AllField=${encodeURIComponent(query)}`
   },
   {
-    key: 'dl.acm.org',
-    label: 'ACM DL',
-    shortLabel: 'ACM',
-    hostPatterns: ['dl.acm.org', 'acm.org'],
-    doiPrefixes: ['10.1145/'],
-    publisherRegex: /association for computing machinery|\bacm\b/i,
+    key: 'ietresearch.onlinelibrary.wiley.com',
+    label: 'IET Journals',
+    shortLabel: 'IET',
+    hostPatterns: ['ietresearch.onlinelibrary.wiley.com', 'theiet.org'],
+    doiPrefixes: ['10.1049/'],
+    publisherRegex: /institution of engineering and technology|\biet\b/i,
     searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/doi/${doi}` : `https://${hanHost}/action/doSearch?AllField=${encodeURIComponent(query)}`
   },
   {
@@ -367,6 +367,87 @@ const PUBLISHER_RULES = [
     searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/doi/${doi}` : `https://${hanHost}/action/doSearch?AllField=${encodeURIComponent(query)}`
   },
   {
+    key: 'pubs.acs.org',
+    label: 'ACS Publications',
+    shortLabel: 'ACS',
+    hostPatterns: ['pubs.acs.org'],
+    doiPrefixes: ['10.1021/'],
+    publisherRegex: /american chemical society|\bacs\b/i,
+    searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/doi/${doi}` : `https://${hanHost}/action/doSearch?AllField=${encodeURIComponent(query)}`
+  },
+  {
+    key: 'pubs.aip.org',
+    label: 'AIP Publishing',
+    shortLabel: 'AIP',
+    hostPatterns: ['pubs.aip.org', 'aip.scitation.org'],
+    doiPrefixes: ['10.1063/'],
+    publisherRegex: /american institute of physics|\baip\b/i,
+    searchUrl: (hanHost, query) => `https://${hanHost}/search-results?q=${encodeURIComponent(query)}`
+  },
+  {
+    key: 'journals.aps.org',
+    label: 'APS Journals',
+    shortLabel: 'APS',
+    hostPatterns: ['journals.aps.org'],
+    doiPrefixes: ['10.1103/'],
+    publisherRegex: /american physical society|\baps\b/i,
+    searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/doi/${doi}` : `https://${hanHost}/search/results?sort=relevance&clauses=${encodeURIComponent(JSON.stringify([{ field: 'all', value: query, operator: 'AND' }]))}`
+  },
+  {
+    key: 'iopscience.iop.org',
+    label: 'IOPscience',
+    shortLabel: 'IOP',
+    hostPatterns: ['iopscience.iop.org'],
+    doiPrefixes: ['10.1088/'],
+    publisherRegex: /iop publishing|institute of physics/i,
+    searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/article/${doi}` : `https://${hanHost}/nsearch?terms=${encodeURIComponent(query)}`
+  },
+  {
+    key: 'pubs.rsc.org',
+    label: 'Royal Society of Chemistry',
+    shortLabel: 'RSC',
+    hostPatterns: ['pubs.rsc.org'],
+    doiPrefixes: ['10.1039/'],
+    publisherRegex: /royal society of chemistry|\brsc\b/i,
+    searchUrl: (hanHost, query) => `https://${hanHost}/en/results?searchtext=${encodeURIComponent(query)}`
+  },
+  {
+    key: 'www.emerald.com',
+    label: 'Emerald Insight',
+    shortLabel: 'Emerald',
+    hostPatterns: ['emerald.com'],
+    doiPrefixes: ['10.1108/'],
+    publisherRegex: /\bemerald\b/i,
+    searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/insight/content/doi/${doi}/full/html` : `https://${hanHost}/insight/search?q=${encodeURIComponent(query)}`
+  },
+  {
+    key: 'www.degruyter.com',
+    label: 'De Gruyter',
+    shortLabel: 'De Gruyter',
+    hostPatterns: ['degruyter.com', 'degruyterbrill.com'],
+    doiPrefixes: ['10.1515/'],
+    publisherRegex: /de gruyter/i,
+    searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/document/doi/${doi}/html` : `https://${hanHost}/search?query=${encodeURIComponent(query)}`
+  },
+  {
+    key: 'www.cabidigitallibrary.org',
+    label: 'CABI Digital Library',
+    shortLabel: 'CABI',
+    hostPatterns: ['cabidigitallibrary.org'],
+    doiPrefixes: ['10.1079/'],
+    publisherRegex: /\bcabi\b/i,
+    searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/doi/${doi}` : `https://${hanHost}/action/doSearch?AllField=${encodeURIComponent(query)}`
+  },
+  {
+    key: 'dl.acm.org',
+    label: 'ACM DL',
+    shortLabel: 'ACM',
+    hostPatterns: ['dl.acm.org', 'acm.org'],
+    doiPrefixes: ['10.1145/'],
+    publisherRegex: /association for computing machinery|\bacm\b/i,
+    searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/doi/${doi}` : `https://${hanHost}/action/doSearch?AllField=${encodeURIComponent(query)}`
+  },
+  {
     key: 'academic.oup.com',
     label: 'Oxford Academic',
     shortLabel: 'Oxford',
@@ -383,6 +464,33 @@ const PUBLISHER_RULES = [
     doiPrefixes: ['10.1017/'],
     publisherRegex: /cambridge university press/i,
     searchUrl: (hanHost, query) => `https://${hanHost}/core/search?q=${encodeURIComponent(query)}`
+  },
+  {
+    key: 'www.proquest.com',
+    label: 'ProQuest Central',
+    shortLabel: 'ProQuest',
+    hostPatterns: ['proquest.com'],
+    doiPrefixes: [],
+    publisherRegex: /proquest/i,
+    searchUrl: (hanHost, query) => `https://${hanHost}/results?searchQuery=${encodeURIComponent(query)}`
+  },
+  {
+    key: 'www.scopus.com',
+    label: 'Scopus',
+    shortLabel: 'Scopus',
+    hostPatterns: ['scopus.com'],
+    doiPrefixes: [],
+    publisherRegex: /^$/i,
+    searchUrl: (hanHost, query) => `https://${hanHost}/results/results.uri?s=${encodeURIComponent(query)}`
+  },
+  {
+    key: 'www.webofscience.com',
+    label: 'Web of Science',
+    shortLabel: 'WoS',
+    hostPatterns: ['webofscience.com'],
+    doiPrefixes: [],
+    publisherRegex: /^$/i,
+    searchUrl: (hanHost, query) => `https://${hanHost}/wos/woscc/basic-search`
   }
 ];
 
