@@ -15,18 +15,18 @@
   <!-- Marked for Markdown rendering -->
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=20261214_06">
+  <link rel="stylesheet" href="styles.css?v=20261214_07">
   <script>
     if (localStorage.getItem('scholar_theme') === 'dark') {
       document.documentElement.classList.add('dark');
     }
   </script>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen font-sans antialiased text-sm">
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col font-sans antialiased text-sm">
 
   <!-- Clean Academic Header -->
-  <header class="border-b border-slate-200 bg-white sticky top-0 z-40">
-    <div class="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
+  <header class="border-b border-slate-200 bg-white/95 backdrop-blur-sm sticky top-0 z-40">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <a id="btn-home-reset" href="#" title="Înapoi la pagina principală / Resetează căutarea" class="flex items-center gap-2 text-slate-900 font-bold text-base tracking-tight hover:text-blue-700 transition cursor-pointer">
           <i data-lucide="graduation-cap" class="w-5 h-5 text-blue-700"></i>
@@ -62,7 +62,7 @@
           <i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i>
         </button>
 
-        <a href="https://github.com/robertvatasoiu/scholar-agent" target="_blank" rel="noopener noreferrer" class="p-1.5 rounded text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition" title="GitHub">
+        <a href="https://github.com/robertvatasoiu/scholar-agent" target="_blank" rel="noopener noreferrer" class="p-1.5 rounded bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-600 hover:text-slate-900 transition" title="GitHub">
           <i data-lucide="github" class="w-4 h-4"></i>
         </a>
       </div>
@@ -70,19 +70,33 @@
   </header>
 
   <!-- Main Container -->
-  <main class="max-w-5xl mx-auto px-4 py-6 space-y-5">
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-5">
 
-    <!-- Search Box (Clean Google Scholar / PubMed Style) -->
-    <section class="bg-white border border-slate-200 rounded-lg p-4 sm:p-5 shadow-sm space-y-3">
-      <form id="search-form" class="space-y-2.5">
-        <div class="flex flex-col sm:flex-row gap-2">
+    <!-- Landing Hero (hides cleanly when results are shown) -->
+    <section id="hero-intro" class="text-center pt-6 sm:pt-10 pb-2 max-w-2xl mx-auto space-y-3">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-[11px] font-medium text-blue-800">
+        <i data-lucide="sparkles" class="w-3 h-3"></i>
+        <span>OpenAlex &bull; IEEE Xplore &bull; Crossref &bull; E-nformation</span>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 leading-tight">
+        Cercetare academică, mai rapidă și mai clară
+      </h1>
+      <p class="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-xl mx-auto">
+        Caută peste 250M+ articole științifice cu reordonare semantică, pune întrebări RAG pe abstracte și deschide lucrările paywalled direct prin E-nformation.
+      </p>
+    </section>
+
+    <!-- Search Box -->
+    <section class="search-card bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-sm space-y-3.5">
+      <form id="search-form" class="space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2.5">
           <div class="relative flex-1">
-            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3 pointer-events-none"></i>
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none"></i>
             <input 
               type="text" 
               id="search-query" 
               placeholder="Introdu o temă de cercetare, cuvinte cheie sau un DOI (ex: 'deep reinforcement learning robotics')"
-              class="w-full pl-10 pr-9 py-2 bg-white border border-slate-300 rounded text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition"
+              class="w-full pl-10 pr-10 py-2.5 bg-white border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 transition"
               required
               autocomplete="off"
             />
@@ -90,7 +104,7 @@
               type="button"
               id="btn-clear-search"
               title="Șterge căutarea și revino la pagina inițială"
-              class="hidden absolute right-2.5 top-2 p-1 text-slate-400 hover:text-slate-700 rounded transition"
+              class="hidden absolute right-2.5 top-2.5 p-1 text-slate-400 hover:text-slate-700 rounded transition"
               aria-label="Șterge căutarea"
             >
               <i data-lucide="x" class="w-4 h-4"></i>
@@ -99,37 +113,25 @@
           <button 
             type="submit" 
             id="btn-search"
-            class="px-6 py-2 bg-blue-700 hover:bg-blue-800 text-white font-medium text-sm rounded transition shadow-sm"
+            class="px-6 py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm rounded-lg transition shadow-sm shrink-0"
           >
             Căutare
           </button>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="font-medium text-slate-600">Surse indexate:</span>
-            <span>IEEE Xplore</span>
-            <span class="text-slate-300">&bull;</span>
-            <span>OpenAlex (Global)</span>
-            <span class="text-slate-300">&bull;</span>
-            <span>Crossref</span>
-            <span class="text-slate-300">&bull;</span>
-            <span>Unpaywall</span>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-slate-400 font-medium">Sugestii:</span>
+            <button type="button" class="preset-pill px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition" data-topic="Agentic AI workflows and reasoning architectures">Agentic AI Workflows</button>
+            <button type="button" class="preset-pill px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition" data-topic="Graph Neural Networks in Drug Discovery">GNN Drug Discovery</button>
+            <button type="button" class="preset-pill px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition" data-topic="Quantum error correction surface codes">Quantum Error Correction</button>
+            <button type="button" class="preset-pill px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition" data-topic="Retrieval-Augmented Generation evaluation metrics">RAG Evaluation</button>
           </div>
 
-          <label class="cursor-pointer inline-flex items-center gap-1.5 text-slate-700 select-none">
+          <label class="cursor-pointer inline-flex items-center gap-1.5 text-slate-700 select-none text-[11px]">
             <input type="checkbox" id="chk-semantic-rerank" checked class="rounded border-slate-300 text-blue-700 focus:ring-0 w-3.5 h-3.5">
-            <span class="font-medium">Reordonare semantică (Vector Similarity)</span>
+            <span class="font-medium">Reordonare semantică</span>
           </label>
-        </div>
-
-        <!-- Quick Topics -->
-        <div class="flex items-center gap-1.5 flex-wrap text-xs pt-1 text-slate-500 border-t border-slate-100">
-          <span>Sugestii:</span>
-          <button type="button" class="preset-pill px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 transition" data-topic="Agentic AI workflows and reasoning architectures">Agentic AI Workflows</button>
-          <button type="button" class="preset-pill px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 transition" data-topic="Graph Neural Networks in Drug Discovery">GNN Drug Discovery</button>
-          <button type="button" class="preset-pill px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 transition" data-topic="Quantum error correction surface codes">Quantum Error Correction</button>
-          <button type="button" class="preset-pill px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 transition" data-topic="Retrieval-Augmented Generation evaluation metrics">RAG Evaluation</button>
         </div>
       </form>
     </section>
@@ -219,16 +221,38 @@
       <p class="text-xs text-slate-600">Interogare baze de date academice și calcul similaritate vectorială...</p>
     </div>
 
-    <!-- Empty State -->
-    <div id="empty-state" class="text-center py-16 px-4 border border-dashed border-slate-300 rounded-lg text-slate-500 space-y-2 bg-white">
-      <i data-lucide="search" class="w-6 h-6 text-slate-400 mx-auto mb-1"></i>
-      <p class="text-xs text-slate-600 max-w-sm mx-auto font-medium">
-        Introdu o căutare academică în bara de mai sus.
-      </p>
-      <p class="text-[11px] text-slate-400 max-w-md mx-auto">
-        Motorul caută automat pe OpenAlex, IEEE Xplore și Crossref, recuperează abstractele paywalled și calculează scorul semantic.
-      </p>
-    </div>
+    <!-- Empty State (Clean 3-Column Capabilities Strip) -->
+    <section id="empty-state" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
+      <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-1.5 shadow-sm">
+        <div class="w-8 h-8 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-700 mb-2">
+          <i data-lucide="brain-circuit" class="w-4 h-4"></i>
+        </div>
+        <h3 class="font-semibold text-slate-800 text-xs">Căutare Semantică & RAG</h3>
+        <p class="text-[11px] text-slate-500 leading-relaxed">
+          Reordonează lucrările după relevanță vectorială și răspunde la întrebări din abstracte cu citări interactive.
+        </p>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-1.5 shadow-sm">
+        <div class="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-700 mb-2">
+          <i data-lucide="key-round" class="w-4 h-4"></i>
+        </div>
+        <h3 class="font-semibold text-slate-800 text-xs">Acces Direct E-nformation</h3>
+        <p class="text-[11px] text-slate-500 leading-relaxed">
+          Deschide articolele paywalled direct pe pagina editurii prin cele 19 platforme Anelis Plus (IEEE, ScienceDirect, Springer, Wiley etc.).
+        </p>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-1.5 shadow-sm">
+        <div class="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 mb-2">
+          <i data-lucide="file-check-2" class="w-4 h-4"></i>
+        </div>
+        <h3 class="font-semibold text-slate-800 text-xs">Open Access & BibTeX</h3>
+        <p class="text-[11px] text-slate-500 leading-relaxed">
+          Verifică live copiile legale gratuite prin Unpaywall, recuperează abstracte lipsă și exportă instant citări BibTeX.
+        </p>
+      </div>
+    </section>
 
     <!-- Paper Results List -->
     <section id="results-container" class="space-y-3">
@@ -480,9 +504,9 @@
     </div>
   </div>
 
-  <!-- Clean Footer -->
-  <footer class="border-t border-slate-200 py-5 text-center text-xs text-slate-500 mt-12 bg-white">
-    <div class="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+  <!-- Clean Footer (Anchored to bottom) -->
+  <footer class="mt-auto border-t border-slate-200 py-4 text-center text-xs text-slate-500 bg-white">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
       <p>ScholarAgent &bull; Academic Literature Search & RAG</p>
       <div class="flex items-center gap-3 text-slate-500">
         <span>IEEE Xplore</span>
@@ -493,6 +517,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=20261214_06"></script></script>
+  <script src="app.js?v=20261214_07"></script></script>
 </body>
 </html>

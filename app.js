@@ -124,6 +124,8 @@ function resetSearch() {
   document.getElementById('loading-state').classList.add('hidden');
   document.getElementById('rag-qa-section').classList.add('hidden');
   document.getElementById('empty-state').classList.remove('hidden');
+  const heroIntro = document.getElementById('hero-intro');
+  if (heroIntro) heroIntro.classList.remove('hidden');
 
   const ragAnswerBox = document.getElementById('rag-answer-container');
   const ragInput = document.getElementById('rag-question-input');
@@ -851,6 +853,8 @@ async function executeSearch(query) {
   state.filteredPapers = [];
 
   document.getElementById('empty-state').classList.add('hidden');
+  const heroIntro = document.getElementById('hero-intro');
+  if (heroIntro) heroIntro.classList.add('hidden');
   document.getElementById('results-meta-bar').classList.add('hidden');
   document.getElementById('results-container').innerHTML = '';
   document.getElementById('loading-state').classList.remove('hidden');

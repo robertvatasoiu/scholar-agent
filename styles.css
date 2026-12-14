@@ -248,7 +248,12 @@ html.dark {
 
 html.dark body {
   background-color: #0b1120 !important;
+  background-image: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(37, 99, 235, 0.14), transparent 70%);
   color: #e2e8f0 !important;
+}
+
+html.dark .search-card {
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(59, 130, 246, 0.08) !important;
 }
 
 html.dark header,
