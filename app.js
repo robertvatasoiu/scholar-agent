@@ -53,6 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   initThemeToggle();
   initSettingsUI();
+  initEnformationGuide();
   initEventListeners();
   checkBackendHealth();
 
@@ -153,6 +154,53 @@ function resetSearch() {
   }
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function initEnformationGuide() {
+  const modal = document.getElementById('enformation-guide-modal');
+  const btnOpen = document.getElementById('btn-open-guide');
+  const btnCardOpen = document.getElementById('btn-card-open-guide');
+  const btnClose = document.getElementById('btn-close-guide');
+  const btnAck = document.getElementById('btn-guide-ack');
+  const btnOpenSettings = document.getElementById('btn-guide-open-settings');
+  const settingsModal = document.getElementById('settings-modal');
+
+  if (!modal) return;
+
+  const openGuide = () => {
+    modal.classList.remove('hidden');
+    if (window.lucide) window.lucide.createIcons();
+  };
+
+  const closeGuide = (markSeen = true) => {
+    modal.classList.add('hidden');
+    if (markSeen) {
+      localStorage.setItem('scholar_guide_seen', '1');
+    }
+  };
+
+  if (btnOpen) btnOpen.addEventListener('click', openGuide);
+  if (btnCardOpen) btnCardOpen.addEventListener('click', openGuide);
+  if (btnClose) btnClose.addEventListener('click', () => closeGuide(true));
+  if (btnAck) btnAck.addEventListener('click', () => closeGuide(true));
+
+  modal.addEventListener('click', (e) => {
+    if (e.target.id === 'enformation-guide-modal') closeGuide(true);
+  });
+
+  if (btnOpenSettings) {
+    btnOpenSettings.addEventListener('click', () => {
+      closeGuide(true);
+      if (typeof renderEnformationHostsList === 'function') renderEnformationHostsList();
+      if (settingsModal) settingsModal.classList.remove('hidden');
+    });
+  }
+
+  // Auto-show once for brand-new users (when no ?q= deep search is active)
+  const hasQueryParam = Boolean(new URLSearchParams(window.location.search).get('q'));
+  if (!localStorage.getItem('scholar_guide_seen') && !hasQueryParam) {
+    openGuide();
+  }
 }
 
 /* ==========================================================================

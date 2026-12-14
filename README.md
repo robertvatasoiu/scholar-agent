@@ -1,6 +1,8 @@
 # 🎓 ScholarAgent v3.0 — Semantic Search & RAG on Academic Abstracts
 
-**ScholarAgent** este o platformă modernă, modularizată (Backend FastAPI + Frontend Responsive + Docker) dedicată cercetării academice de înaltă precizie. Aplicația oferă căutare semantică vectorială peste abstracte, recuperare automată a abstractelor pentru lucrări cu barieră de plată (**IEEE Xplore, Elsevier ScienceDirect, Springer Nature**), verificare a accesului liber prin **Unpaywall** și un motor interactiv de **RAG (Retrieval-Augmented Generation)** pe abstracte.
+**ScholarAgent** este o platformă modernă, modularizată (Backend FastAPI + Frontend Responsive + Docker) dedicată cercetării academice de înaltă precizie. Aplicația oferă căutare semantică vectorială peste abstracte, recuperare automată a abstractelor pentru lucrări cu barieră de plată (**IEEE Xplore, Elsevier ScienceDirect, Springer Nature**), verificare live a accesului liber prin **Unpaywall**, acces instituțional direct prin **E-nformation (Anelis Plus)** și un motor interactiv de **RAG (Retrieval-Augmented Generation)** pe abstracte.
+
+👉 **Live pe GitHub Pages (fără instalare):** **[https://robertvatasoiu.github.io/scholar-agent/](https://robertvatasoiu.github.io/scholar-agent/)**
 
 ---
 
@@ -56,8 +58,34 @@ Pentru orice articol unde abstractul lipsește din indexul inițial, backend-ul 
 
 ### 5. Detectare Open Access & Verificare Unpaywall Live
 * Identifică instant dacă un articol poate fi descărcat gratuit (arXiv, PubMed Central, repository universitar).
-* Pentru articolele paywalled, verifică dacă autorul a publicat un preprint/postprint legal prin **Unpaywall**.
-* Permite configurarea unui **Proxy Instituțional (EZProxy)** pentru deschiderea articolelor prin abonamentul de la muncă.
+* În fereastra de detalii a fiecărui articol, interoghează live **API-ul Unpaywall** pentru a afișa statusul real OA și a oferi butonul **PDF Gratuit** dacă există o copie legală gratuită.
+
+### 6. Interfață Modernă (Light / Dark Mode, Paginare & BibTeX)
+* **Temă Dark / Light** comutabilă din header (salvată automat în `localStorage`).
+* **Resetare rapidă a căutării:** click pe logo-ul **ScholarAgent** din header sau pe butonul **`×`** din bara de căutare șterge căutarea curentă și revine la pagina inițială.
+* **Limită configurabilă (`25 / 50 / 100`) & paginare (`Încarcă încă ...`)**, filtre (*Toate / Doar Open Access / Paywalled*), sortare (*Relevanță semantică / Citări / Cele mai recente*) și **export BibTeX** individual sau complet (`.bib`).
+
+---
+
+## 🔐 Acces rapid la articole Paywalled prin E-nformation (Anelis Plus)
+
+ScholarAgent integrează rutare directă pe paginile articolelor prin portalul **E-nformation** (`z.e-nformation.ro`), folosind formatul canonic permanent:
+
+```text
+https://z.e-nformation.ro/<CodInstituție>?action=source&sourceID=<ID>&url=<URL_ARTICOL>
+```
+
+### Ghid pentru utilizatori noi (inclus și în meniul „Ghid” din aplicație)
+1. **Loghează-te o dată pe E-nformation:** Deschide [e-nformation.ro/profil-acces/](https://www.e-nformation.ro/profil-acces/) în **același browser** și conectează-te în contul tău instituțional.
+2. **Apasă „Via E-nformation (<Editură>)” pe orice articol Paywalled:** Butonul te duce direct pe pagina articolului autentificat (cu acces instituțional la full-text și PDF).
+3. **Ești de la altă universitate decât UPB (`PoliBuc`)?** Deschide o resursă din *Profil Instituțional* pe `e-nformation.ro`, copiază codul universității care apare după `z.e-nformation.ro/` (implicit `PoliBuc`) și trece-l în aplicație la **Setări → Cod instituție**.
+
+> **Confidențialitate:** ScholarAgent nu îți cere și nu salvează parola. Autentificarea are loc exclusiv pe site-ul oficial `e-nformation.ro`, iar toate setările (cod instituție, temă, chei API opționale) rămân strict în `localStorage` în browserul tău.
+
+### Cele 19 platforme Anelis Plus suportate nativ
+`IEEE Xplore` (`IEEE_IEL_AnelisPlus`) • `ScienceDirect / Elsevier` (`ScienceDirectEbooks_AnelisPlus`) • `SpringerLink` (`SpringerLink_AnelisPlus`) • `Wiley` (`WileyJournals_AnelisPlus`) • `Nature` (`Nature_AnelisPlus`) • `Taylor & Francis` (`TandFJournals_AnelisPlus`) • `SAGE Journals` (`SageJournals_AnelisPlus`) • `ACS Publications` (`ACS_AnelisPlus`) • `AIP Publishing` (`AIP_AnelisPlus`) • `APS Journals` (`APS_AnelisPlus`) • `IOPscience` (`IOPJournals_AnelisPlus`) • `Royal Society of Chemistry` (`RSCJournals_AnelisPlus`) • `IET Journals` (`IETDL_AnelisPlus`) • `Emerald Insight` (`EmeraldeBooks_AnelisPlus`) • `De Gruyter` (`DeGruytereBooks_AnelisPlus`) • `CABI Digital Library` (`CabiDL_AnelisPlus`) • `ProQuest Central` (`PQCentral_AnelisPlus`) • `Scopus` (`Scopus_AnelisPlus`) • `Web of Science` (`ClarivateWoS_AnelisPlus`).
+
+*(Opțional, în **Setări** poți adăuga și un prefix **EZProxy** personalizat pentru alte universități sau link-uri directe de sesiune `*-y-https-*.z.e-nformation.ro`.)*
 
 ---
 

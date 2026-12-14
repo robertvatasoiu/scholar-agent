@@ -513,6 +513,7 @@ html.dark .prose code {
 
 /* Modals backdrop */
 html.dark #paper-modal,
-html.dark #settings-modal {
+html.dark #settings-modal,
+html.dark #enformation-guide-modal {
   background-color: rgba(2, 6, 23, 0.75) !important;
 }
