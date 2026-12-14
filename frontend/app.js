@@ -3,8 +3,30 @@
  * Integrat cu FastAPI Semantic RAG Backend & Client-Side Fallback
  */
 
-const DEFAULT_ENFORMATION_PROXY = 'https://am.e-nformation.ro/login?url=';
+// Default E-nformation HAN (z.e-nformation.ro) hosts for PoliBuc
+const DEFAULT_ENFORMATION_HOSTS = {
+  'ieeexplore.ieee.org': '0d106x5ta-y-https-ieeexplore-ieee-org.z.e-nformation.ro',
+  'www.sciencedirect.com': '0d10dx5tf-y-https-www-sciencedirect-com.z.e-nformation.ro'
+};
+
+function loadEnformationHosts() {
+  try {
+    const raw = localStorage.getItem('scholar_enformation_hosts');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        return { ...DEFAULT_ENFORMATION_HOSTS, ...parsed };
+      }
+    }
+  } catch (e) {
+    // fallback to defaults
+  }
+  return { ...DEFAULT_ENFORMATION_HOSTS };
+}
+
 const _savedEzproxy = localStorage.getItem('scholar_ezproxy');
+const _cleanEzproxy = (_savedEzproxy && _savedEzproxy.includes('am.e-nformation.ro')) ? '' : (_savedEzproxy || '');
+const _savedEnfEnabled = localStorage.getItem('scholar_enformation_enabled');
 
 // Application State
 const state = {
@@ -21,7 +43,9 @@ const state = {
   backendOnline: false,
   settings: {
     backendUrl: localStorage.getItem('scholar_backend_url') || (window.location.port === '8000' ? '' : 'http://localhost:8000'),
-    ezproxy: _savedEzproxy === null ? DEFAULT_ENFORMATION_PROXY : _savedEzproxy,
+    enformationEnabled: _savedEnfEnabled === null ? true : _savedEnfEnabled === 'true',
+    enformationHosts: loadEnformationHosts(),
+    ezproxy: _cleanEzproxy,
     geminiKey: localStorage.getItem('scholar_gemini_key') || '',
     ieeeKey: localStorage.getItem('scholar_ieee_key') || '',
     elsevierKey: localStorage.getItem('scholar_elsevier_key') || '',
@@ -198,41 +222,46 @@ function initSettingsUI() {
   const inputIeee = document.getElementById('setting-ieee-key');
   const inputElsevier = document.getElementById('setting-elsevier-key');
 
-  const btnPresetEnf = document.getElementById('btn-preset-enformation');
-  const btnPresetEnfHost = document.getElementById('btn-preset-enformation-host');
-  const btnPresetClear = document.getElementById('btn-preset-proxy-clear');
+  const chkEnfEnabled = document.getElementById('setting-enformation-enabled');
+  const inputAddEnfUrl = document.getElementById('input-add-enformation-url');
+  const btnAddEnfUrl = document.getElementById('btn-add-enformation-url');
   const proxyBadge = document.getElementById('proxy-status-badge');
 
   inputBackend.value = state.settings.backendUrl;
-  inputEzproxy.value = state.settings.ezproxy;
+  if (chkEnfEnabled) chkEnfEnabled.checked = state.settings.enformationEnabled;
+  if (inputEzproxy) inputEzproxy.value = state.settings.ezproxy;
   inputGemini.value = state.settings.geminiKey;
   if (inputIeee) inputIeee.value = state.settings.ieeeKey;
   inputElsevier.value = state.settings.elsevierKey;
 
+  renderEnformationHostsList();
   updateProxyBadge();
 
-  if (btnPresetEnf) {
-    btnPresetEnf.addEventListener('click', () => {
-      inputEzproxy.value = DEFAULT_ENFORMATION_PROXY;
-      showToast('Preset E-nformation (Acces Mobil) selectat. Apasă Salvează.');
-    });
-  }
-  if (btnPresetEnfHost) {
-    btnPresetEnfHost.addEventListener('click', () => {
-      inputEzproxy.value = '.am.e-nformation.ro';
-      showToast('Mod Host (.am.e-nformation.ro) selectat. Apasă Salvează.');
-    });
-  }
-  if (btnPresetClear) {
-    btnPresetClear.addEventListener('click', () => {
-      inputEzproxy.value = '';
-      showToast('Proxy dezactivat. Apasă Salvează pentru a aplica.');
+  if (btnAddEnfUrl && inputAddEnfUrl) {
+    btnAddEnfUrl.addEventListener('click', () => {
+      const parsed = parseEnformationHanUrl(inputAddEnfUrl.value.trim());
+      if (!parsed) {
+        showToast('URL invalid. Lipește un link de forma https://...-y-https-....z.e-nformation.ro/...');
+        return;
+      }
+      state.settings.enformationHosts[parsed.originHost] = parsed.hanHost;
+      localStorage.setItem('scholar_enformation_hosts', JSON.stringify(state.settings.enformationHosts));
+      inputAddEnfUrl.value = '';
+      renderEnformationHostsList();
+      if (state.papers.length) renderPaperCards();
+      showToast(`Adăugat E-nformation pentru ${parsed.label} (${parsed.originHost})!`);
     });
   }
 
-  btnOpen.addEventListener('click', () => modal.classList.remove('hidden'));
+  btnOpen.addEventListener('click', () => {
+    renderEnformationHostsList();
+    modal.classList.remove('hidden');
+  });
   if (proxyBadge) {
-    proxyBadge.addEventListener('click', () => modal.classList.remove('hidden'));
+    proxyBadge.addEventListener('click', () => {
+      renderEnformationHostsList();
+      modal.classList.remove('hidden');
+    });
   }
   btnClose.addEventListener('click', () => modal.classList.add('hidden'));
   modal.addEventListener('click', (e) => {
@@ -241,12 +270,15 @@ function initSettingsUI() {
 
   btnSave.addEventListener('click', () => {
     state.settings.backendUrl = inputBackend.value.trim();
-    state.settings.ezproxy = inputEzproxy.value.trim();
+    state.settings.enformationEnabled = chkEnfEnabled ? chkEnfEnabled.checked : true;
+    state.settings.ezproxy = inputEzproxy ? inputEzproxy.value.trim() : '';
     state.settings.geminiKey = inputGemini.value.trim();
     state.settings.ieeeKey = inputIeee ? inputIeee.value.trim() : '';
     state.settings.elsevierKey = inputElsevier.value.trim();
 
     localStorage.setItem('scholar_backend_url', state.settings.backendUrl);
+    localStorage.setItem('scholar_enformation_enabled', String(state.settings.enformationEnabled));
+    localStorage.setItem('scholar_enformation_hosts', JSON.stringify(state.settings.enformationHosts));
     localStorage.setItem('scholar_ezproxy', state.settings.ezproxy);
     localStorage.setItem('scholar_gemini_key', state.settings.geminiKey);
     localStorage.setItem('scholar_ieee_key', state.settings.ieeeKey);
@@ -260,12 +292,162 @@ function initSettingsUI() {
   });
 }
 
-function isEnformationProxy(proxyVal) {
-  return Boolean(proxyVal && proxyVal.toLowerCase().includes('e-nformation'));
+// Known publisher metadata for E-nformation HAN routing
+const PUBLISHER_RULES = [
+  {
+    key: 'ieeexplore.ieee.org',
+    label: 'IEEE Xplore',
+    shortLabel: 'IEEE',
+    hostPatterns: ['ieeexplore.ieee.org'],
+    doiPrefixes: ['10.1109/'],
+    publisherRegex: /\bieee\b/i,
+    searchUrl: (hanHost, query) => `https://${hanHost}/search/searchresult.jsp?queryText=${encodeURIComponent(query)}`
+  },
+  {
+    key: 'www.sciencedirect.com',
+    label: 'ScienceDirect',
+    shortLabel: 'ScienceDirect',
+    hostPatterns: ['sciencedirect.com'],
+    doiPrefixes: ['10.1016/'],
+    publisherRegex: /elsevier|sciencedirect|cell press/i,
+    searchUrl: (hanHost, query) => `https://${hanHost}/search?qs=${encodeURIComponent(query)}`
+  },
+  {
+    key: 'link.springer.com',
+    label: 'SpringerLink',
+    shortLabel: 'Springer',
+    hostPatterns: ['link.springer.com', 'springer.com'],
+    doiPrefixes: ['10.1007/', '10.1057/', '10.1186/'],
+    publisherRegex: /springer/i,
+    searchUrl: (hanHost, query) => `https://${hanHost}/search?query=${encodeURIComponent(query)}`
+  },
+  {
+    key: 'www.nature.com',
+    label: 'Nature',
+    shortLabel: 'Nature',
+    hostPatterns: ['nature.com'],
+    doiPrefixes: ['10.1038/'],
+    publisherRegex: /\bnature\b/i,
+    searchUrl: (hanHost, query) => `https://${hanHost}/search?q=${encodeURIComponent(query)}`
+  },
+  {
+    key: 'onlinelibrary.wiley.com',
+    label: 'Wiley',
+    shortLabel: 'Wiley',
+    hostPatterns: ['onlinelibrary.wiley.com', 'wiley.com'],
+    doiPrefixes: ['10.1002/', '10.1111/'],
+    publisherRegex: /\bwiley\b/i,
+    searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/doi/${doi}` : `https://${hanHost}/action/doSearch?AllField=${encodeURIComponent(query)}`
+  },
+  {
+    key: 'dl.acm.org',
+    label: 'ACM DL',
+    shortLabel: 'ACM',
+    hostPatterns: ['dl.acm.org', 'acm.org'],
+    doiPrefixes: ['10.1145/'],
+    publisherRegex: /association for computing machinery|\bacm\b/i,
+    searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/doi/${doi}` : `https://${hanHost}/action/doSearch?AllField=${encodeURIComponent(query)}`
+  },
+  {
+    key: 'www.tandfonline.com',
+    label: 'Taylor & Francis',
+    shortLabel: 'T&F',
+    hostPatterns: ['tandfonline.com'],
+    doiPrefixes: ['10.1080/'],
+    publisherRegex: /taylor\s*&\s*francis|informa/i,
+    searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/doi/full/${doi}` : `https://${hanHost}/action/doSearch?AllField=${encodeURIComponent(query)}`
+  },
+  {
+    key: 'journals.sagepub.com',
+    label: 'SAGE Journals',
+    shortLabel: 'SAGE',
+    hostPatterns: ['sagepub.com'],
+    doiPrefixes: ['10.1177/'],
+    publisherRegex: /\bsage\b/i,
+    searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/doi/${doi}` : `https://${hanHost}/action/doSearch?AllField=${encodeURIComponent(query)}`
+  },
+  {
+    key: 'academic.oup.com',
+    label: 'Oxford Academic',
+    shortLabel: 'Oxford',
+    hostPatterns: ['academic.oup.com'],
+    doiPrefixes: ['10.1093/'],
+    publisherRegex: /oxford university press/i,
+    searchUrl: (hanHost, query) => `https://${hanHost}/search-results?q=${encodeURIComponent(query)}`
+  },
+  {
+    key: 'www.cambridge.org',
+    label: 'Cambridge Core',
+    shortLabel: 'Cambridge',
+    hostPatterns: ['cambridge.org'],
+    doiPrefixes: ['10.1017/'],
+    publisherRegex: /cambridge university press/i,
+    searchUrl: (hanHost, query) => `https://${hanHost}/core/search?q=${encodeURIComponent(query)}`
+  }
+];
+
+function parseEnformationHanUrl(rawInput) {
+  if (!rawInput) return null;
+  let host = rawInput.trim();
+  try {
+    if (/^https?:\/\//i.test(host)) {
+      host = new URL(host).hostname;
+    } else {
+      host = host.split('/')[0];
+    }
+  } catch {
+    return null;
+  }
+
+  const match = host.match(/^([a-z0-9]+)-y-https?-([a-z0-9-]+)\.z\.e-nformation\.ro$/i);
+  if (!match) return null;
+
+  const dashedDomain = match[2].toLowerCase();
+  // Try matching known publisher rule first for exact dots
+  for (const rule of PUBLISHER_RULES) {
+    const ruleDashed = rule.key.replace(/\./g, '-');
+    if (dashedDomain === ruleDashed || dashedDomain.endsWith(ruleDashed)) {
+      return { originHost: rule.key, hanHost: host.toLowerCase(), label: rule.label };
+    }
+  }
+  // Fallback: replace dashes with dots
+  const inferredHost = dashedDomain.replace(/-/g, '.');
+  return { originHost: inferredHost, hanHost: host.toLowerCase(), label: inferredHost };
 }
 
-function getProxyLabel() {
-  return isEnformationProxy(state.settings.ezproxy) ? 'Via E-nformation' : 'Via Proxy Instituțional';
+function renderEnformationHostsList() {
+  const container = document.getElementById('enformation-hosts-list');
+  if (!container) return;
+
+  const entries = Object.entries(state.settings.enformationHosts || {});
+  if (!entries.length) {
+    container.innerHTML = '<div class="text-slate-400 italic">Niciun domeniu z.e-nformation.ro configurat.</div>';
+    return;
+  }
+
+  container.innerHTML = entries.map(([originHost, hanHost]) => {
+    const rule = PUBLISHER_RULES.find(r => r.key === originHost);
+    const name = rule ? rule.label : originHost;
+    return `
+      <div class="flex items-center justify-between gap-2 py-0.5">
+        <div class="truncate">
+          <span class="font-semibold text-indigo-800">${escapeHtml(name)}</span>
+          <span class="text-slate-400 mx-1">&rarr;</span>
+          <span class="font-mono text-[10px] text-slate-600">${escapeHtml(hanHost)}</span>
+        </div>
+        <button type="button" onclick="removeEnformationHost('${escapeHtml(originHost)}')" class="text-slate-400 hover:text-red-600 text-[10px] shrink-0" title="Elimină">
+          &times;
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+
+function removeEnformationHost(originHost) {
+  delete state.settings.enformationHosts[originHost];
+  localStorage.setItem('scholar_enformation_hosts', JSON.stringify(state.settings.enformationHosts));
+  renderEnformationHostsList();
+  if (state.papers.length) renderPaperCards();
 }
 
 function updateProxyBadge() {
@@ -273,46 +455,124 @@ function updateProxyBadge() {
   const text = document.getElementById('proxy-status-text');
   if (!badge || !text) return;
 
-  const proxy = (state.settings.ezproxy || '').trim();
-  if (!proxy) {
-    badge.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] text-slate-500 font-medium transition';
-    text.textContent = 'Proxy: Off';
-  } else if (isEnformationProxy(proxy)) {
+  const hostCount = Object.keys(state.settings.enformationHosts || {}).length;
+  if (state.settings.enformationEnabled) {
     badge.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[11px] text-indigo-800 font-medium transition';
-    text.textContent = 'E-nformation: Activ';
-  } else {
+    text.textContent = `E-nformation (${hostCount} surse)`;
+  } else if ((state.settings.ezproxy || '').trim()) {
     badge.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[11px] text-blue-800 font-medium transition';
     text.textContent = 'EZProxy: Activ';
+  } else {
+    badge.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] text-slate-500 font-medium transition';
+    text.textContent = 'Proxy: Off';
   }
 }
 
-function buildProxyUrl(paper) {
-  const rawProxy = (state.settings.ezproxy || '').trim();
-  if (!rawProxy || !paper) return '';
+function resolveProxyAction(paper) {
+  if (!paper) return null;
 
-  const targetUrl = paper.landingUrl || (paper.doi ? `https://doi.org/${paper.doi}` : '');
-  if (!targetUrl) return '';
+  const cleanDoi = paper.doi ? paper.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').trim() : '';
+  const landingUrl = paper.landingUrl || (cleanDoi ? `https://doi.org/${cleanDoi}` : '');
 
-  // Hostname-rewrite mode (e.g. ".am.e-nformation.ro" or "am.e-nformation.ro")
-  if (rawProxy.startsWith('.') || !/^https?:\/\//i.test(rawProxy)) {
-    try {
-      const parsed = new URL(targetUrl);
-      const suffix = rawProxy.replace(/^\.+/, '').replace(/\/+$/, '');
-      const rewrittenHost = `${parsed.hostname.replace(/\./g, '-')}.${suffix}`;
-      return `${parsed.protocol}//${rewrittenHost}${parsed.pathname}${parsed.search}${parsed.hash}`;
-    } catch {
-      return '';
+  // 1. E-nformation HAN (z.e-nformation.ro) mode
+  if (state.settings.enformationEnabled) {
+    const hosts = state.settings.enformationHosts || {};
+
+    // 1a. Direct hostname match if landingUrl is already on a publisher domain
+    if (landingUrl) {
+      try {
+        const parsed = new URL(landingUrl);
+        const h = parsed.hostname.toLowerCase();
+        for (const [originHost, hanHost] of Object.entries(hosts)) {
+          const cleanOrigin = originHost.replace(/^www\./, '');
+          if (h === originHost || h === cleanOrigin || h.endsWith(`.${cleanOrigin}`)) {
+            const rule = PUBLISHER_RULES.find(r => r.key === originHost);
+            return {
+              url: `https://${hanHost}${parsed.pathname}${parsed.search}${parsed.hash}`,
+              label: `Via E-nformation (${rule ? rule.shortLabel : cleanOrigin})`,
+              mode: 'direct'
+            };
+          }
+        }
+      } catch {
+        // ignore URL parse error
+      }
+    }
+
+    // 1b. Match publisher via DOI prefix or publisher name (handles doi.org links from OpenAlex/Crossref)
+    for (const rule of PUBLISHER_RULES) {
+      const hanHost = hosts[rule.key];
+      if (!hanHost) continue;
+
+      const doiMatch = cleanDoi && rule.doiPrefixes.some(p => cleanDoi.toLowerCase().startsWith(p));
+      const pubMatch = paper.publisher && rule.publisherRegex.test(paper.publisher);
+      const urlMatch = landingUrl && rule.hostPatterns.some(hp => landingUrl.toLowerCase().includes(hp));
+
+      if (doiMatch || pubMatch || urlMatch) {
+        const query = cleanDoi || paper.title;
+        return {
+          url: rule.searchUrl(hanHost, query, cleanDoi),
+          label: `Via E-nformation (${rule.shortLabel})`,
+          mode: 'direct'
+        };
+      }
+    }
+
+    // 1c. Publisher not yet mapped in z.e-nformation.ro hosts -> copy DOI + open E-nformation portal
+    if (!paper.isOpenAccess && (cleanDoi || paper.title)) {
+      return {
+        url: null,
+        label: 'Via E-nformation (Copiază DOI)',
+        mode: 'portal',
+        copyText: cleanDoi || paper.title
+      };
     }
   }
 
-  // Standard EZProxy prefix mode (e.g. "https://am.e-nformation.ro/login?url=")
-  // EZProxy expects the target URL unencoded after ?url=
-  let prefix = rawProxy;
-  if (!prefix.includes('?')) {
-    prefix = prefix.replace(/\/+$/, '');
-    prefix = prefix.endsWith('/login') ? `${prefix}?url=` : `${prefix}/login?url=`;
+  // 2. Optional custom EZProxy fallback
+  const rawProxy = (state.settings.ezproxy || '').trim();
+  if (rawProxy && landingUrl) {
+    if (rawProxy.startsWith('.') || !/^https?:\/\//i.test(rawProxy)) {
+      try {
+        const parsed = new URL(landingUrl);
+        const suffix = rawProxy.replace(/^\.+/, '').replace(/\/+$/, '');
+        const rewrittenHost = `${parsed.hostname.replace(/\./g, '-')}.${suffix}`;
+        return {
+          url: `${parsed.protocol}//${rewrittenHost}${parsed.pathname}${parsed.search}${parsed.hash}`,
+          label: 'Via Proxy Instituțional',
+          mode: 'direct'
+        };
+      } catch {
+        return null;
+      }
+    }
+    let prefix = rawProxy;
+    if (!prefix.includes('?')) {
+      prefix = prefix.replace(/\/+$/, '');
+      prefix = prefix.endsWith('/login') ? `${prefix}?url=` : `${prefix}/login?url=`;
+    }
+    return {
+      url: `${prefix}${landingUrl}`,
+      label: 'Via Proxy Instituțional',
+      mode: 'direct'
+    };
   }
-  return `${prefix}${targetUrl}`;
+
+  return null;
+}
+
+function openEnformationPortalWithCopy(paperId) {
+  const paper = state.papers.find(p => p.id === paperId);
+  const cleanDoi = paper && paper.doi ? paper.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').trim() : '';
+  const textToCopy = cleanDoi || (paper ? paper.title : '');
+  if (textToCopy && navigator.clipboard) {
+    navigator.clipboard.writeText(textToCopy).catch(() => {});
+  }
+  showToast(cleanDoi
+    ? `DOI (${cleanDoi}) copiat! Deschid E-nformation — poți adăuga domeniul editurii în Setări pentru 1-click.`
+    : 'Titlul a fost copiat! Deschid E-nformation...'
+  );
+  window.open('https://www.e-nformation.ro/', '_blank', 'noopener,noreferrer');
 }
 
 function normalizeBackendPaper(p) {
@@ -736,11 +996,10 @@ function renderPaperCards() {
       : '';
 
     const formattedAuthors = paper.authors.slice(0, 4).join(', ') + (paper.authors.length > 4 ? ' et al.' : '');
-    const proxyUrl = buildProxyUrl(paper);
-    const proxyLabel = getProxyLabel();
+    const proxyAction = resolveProxyAction(paper);
     const proxyBtnStyle = !paper.isOpenAccess
-      ? 'color: #3730a3; background-color: #eef2ff; border: 1px solid #a5b4fc; font-weight: 600; padding: 3px 8px; border-radius: 4px; text-decoration: none;'
-      : 'color: #4338ca; background-color: #f8fafc; border: 1px solid #cbd5e1; padding: 3px 8px; border-radius: 4px; text-decoration: none;';
+      ? 'color: #3730a3; background-color: #eef2ff; border: 1px solid #a5b4fc; font-weight: 600; padding: 3px 8px; border-radius: 4px; text-decoration: none; cursor: pointer;'
+      : 'color: #4338ca; background-color: #f8fafc; border: 1px solid #cbd5e1; padding: 3px 8px; border-radius: 4px; text-decoration: none; cursor: pointer;';
 
     return `
       <article id="paper-card-${paper.id}" class="paper-entry space-y-2" style="background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 1rem 1.25rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
@@ -777,12 +1036,17 @@ function renderPaperCards() {
                 <span>Descarcă PDF</span>
               </a>
             ` : ''}
-            ${proxyUrl ? `
-              <a href="${escapeHtml(proxyUrl)}" target="_blank" rel="noopener noreferrer" class="paper-action-link" style="${proxyBtnStyle}" title="Deschide articolul autentificat prin contul tău instituțional">
+            ${proxyAction && proxyAction.mode === 'direct' ? `
+              <a href="${escapeHtml(proxyAction.url)}" target="_blank" rel="noopener noreferrer" class="paper-action-link" style="${proxyBtnStyle}" title="Deschide articolul direct prin sesiunea ta E-nformation">
                 <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
-                <span>${escapeHtml(proxyLabel)}</span>
+                <span>${escapeHtml(proxyAction.label)}</span>
               </a>
-            ` : ''}
+            ` : (proxyAction && proxyAction.mode === 'portal' ? `
+              <button onclick="openEnformationPortalWithCopy('${paper.id}')" class="paper-action-link" style="${proxyBtnStyle}" title="Copiază DOI-ul și deschide E-nformation">
+                <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                <span>${escapeHtml(proxyAction.label)}</span>
+              </button>
+            ` : '')}
             ${paper.landingUrl ? `
               <a href="${paper.landingUrl}" target="_blank" rel="noopener noreferrer" class="paper-action-link" style="color: #334155; background-color: #f1f5f9; border: 1px solid #cbd5e1; padding: 3px 8px; border-radius: 4px; text-decoration: none;">
                 <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
@@ -876,13 +1140,23 @@ function openPaperModal(paperId) {
     btnPublisher.classList.add('hidden');
   }
 
-  const modalProxyUrl = buildProxyUrl(paper);
+  const modalProxyAction = resolveProxyAction(paper);
   const modalProxyLabel = document.getElementById('modal-btn-proxy-label');
-  if (modalProxyUrl) {
-    btnProxy.href = modalProxyUrl;
-    if (modalProxyLabel) modalProxyLabel.textContent = getProxyLabel();
+  if (modalProxyAction && modalProxyAction.mode === 'direct') {
+    btnProxy.href = modalProxyAction.url;
+    btnProxy.onclick = null;
+    if (modalProxyLabel) modalProxyLabel.textContent = modalProxyAction.label;
+    btnProxy.classList.remove('hidden');
+  } else if (modalProxyAction && modalProxyAction.mode === 'portal') {
+    btnProxy.href = 'https://www.e-nformation.ro/';
+    btnProxy.onclick = (e) => {
+      e.preventDefault();
+      openEnformationPortalWithCopy(paper.id);
+    };
+    if (modalProxyLabel) modalProxyLabel.textContent = modalProxyAction.label;
     btnProxy.classList.remove('hidden');
   } else {
+    btnProxy.onclick = null;
     btnProxy.classList.add('hidden');
   }
 

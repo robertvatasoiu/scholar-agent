@@ -15,7 +15,7 @@
   <!-- Marked for Markdown rendering -->
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=20261213_01">
+  <link rel="stylesheet" href="styles.css?v=20261214_01">
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen font-sans antialiased text-sm">
 
@@ -344,37 +344,54 @@
           <span class="text-[11px] text-slate-500 block">Dacă rulezi cu Docker (`docker compose up`), backend-ul rulează pe portul 8000.</span>
         </div>
 
-        <!-- Institutional Proxy (E-nformation / EZProxy) -->
-        <div class="space-y-1.5 pt-2 border-t border-slate-200">
+        <!-- Institutional Proxy (E-nformation HAN z.e-nformation.ro & EZProxy) -->
+        <div class="space-y-2 pt-2 border-t border-slate-200">
           <div class="flex items-center justify-between gap-2">
             <label class="block font-medium text-slate-700">
-              Acces Instituțional (E-nformation / EZProxy)
+              Acces Instituțional — E-nformation (<code class="text-[11px] font-mono">z.e-nformation.ro</code>)
             </label>
             <a href="https://www.e-nformation.ro/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-indigo-700 hover:underline flex items-center gap-1">
               <span>Login E-nformation</span>
               <i data-lucide="external-link" class="w-3 h-3"></i>
             </a>
           </div>
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <button type="button" id="btn-preset-enformation" class="px-2 py-1 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-medium transition">
-              Preset: E-nformation (Acces Mobil)
-            </button>
-            <button type="button" id="btn-preset-enformation-host" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[11px] font-medium transition">
-              Mod Host (.am.e-nformation.ro)
-            </button>
-            <button type="button" id="btn-preset-proxy-clear" class="px-2 py-1 rounded bg-white hover:bg-slate-100 text-slate-500 border border-slate-200 text-[11px] transition">
-              Dezactivează
+
+          <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+            <input type="checkbox" id="setting-enformation-enabled" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <span>Activează butoanele <strong>Via E-nformation</strong> pe articole</span>
+          </label>
+
+          <!-- Active mapped z.e-nformation.ro hosts -->
+          <div id="enformation-hosts-list" class="space-y-1 bg-slate-50 border border-slate-200 rounded p-2 text-[11px]"></div>
+
+          <!-- Add / update any z.e-nformation.ro URL -->
+          <div class="flex gap-1.5">
+            <input
+              type="text"
+              id="input-add-enformation-url"
+              placeholder="Lipește un URL z.e-nformation.ro (ex: Springer, Wiley, ACM...)"
+              class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded text-slate-900 text-xs focus:border-indigo-600 focus:outline-none font-mono"
+            />
+            <button type="button" id="btn-add-enformation-url" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-medium transition shrink-0">
+              Adaugă
             </button>
           </div>
-          <input 
-            type="text" 
-            id="setting-ezproxy" 
-            placeholder="Ex: https://am.e-nformation.ro/login?url= sau .am.e-nformation.ro" 
-            class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded text-slate-900 text-xs focus:border-blue-600 focus:outline-none font-mono"
-          />
           <span class="text-[11px] text-slate-500 block leading-snug">
-            Loghează-te în contul tău pe <strong>e-nformation.ro</strong> în același browser, apoi folosește butonul <strong>Via E-nformation</strong> de pe articolele <em>Paywalled</em>. Acceptă prefix EZProxy (<code>https://.../login?url=</code>) sau sufix domeniu (<code>.am.e-nformation.ro</code>).
+            <strong>IEEE Xplore</strong> și <strong>ScienceDirect</strong> (PoliBuc) sunt deja configurate. Pentru altă editură, deschide-o o dată din <em>Profil Instituțional</em> și lipește link-ul <code>...-y-https-....z.e-nformation.ro</code> aici.
           </span>
+
+          <!-- Optional fallback EZProxy -->
+          <details class="pt-1">
+            <summary class="text-[11px] text-slate-500 cursor-pointer hover:text-slate-700">Alt proxy EZProxy (opțional, pentru alte universități)</summary>
+            <div class="mt-1.5">
+              <input 
+                type="text" 
+                id="setting-ezproxy" 
+                placeholder="Ex: https://ezproxy.universitate.ro/login?url=" 
+                class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded text-slate-900 text-xs focus:border-blue-600 focus:outline-none font-mono"
+              />
+            </div>
+          </details>
         </div>
 
         <!-- IEEE Key -->
@@ -441,6 +458,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=20261213_01"></script>
+  <script src="app.js?v=20261214_01"></script>
 </body>
 </html>
