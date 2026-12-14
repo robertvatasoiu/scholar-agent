@@ -201,3 +201,313 @@ a.paper-title:hover {
   color: #0f172a !important;
   border: 1px solid #cbd5e1;
 }
+
+/* Semantic Paper Card Elements (Light Mode Defaults) */
+.paper-oa-badge { color: #047857; font-weight: 700; }
+.paper-paywalled-badge { color: #475569; font-weight: 600; }
+.paper-score-badge {
+  color: #1e293b;
+  font-family: monospace;
+  font-size: 11px;
+  background-color: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid #cbd5e1;
+}
+.paper-authors { color: #334155; font-weight: 500; }
+.paper-sep { color: #94a3b8; }
+.paper-venue { color: #475569; font-style: italic; }
+.paper-doi { color: #475569; font-family: monospace; }
+.paper-citations { color: #334155; font-weight: 600; }
+.paper-source-tag { font-size: 11px; color: #64748b; }
+
+.paper-action-link.proxy-paywalled {
+  color: #3730a3 !important;
+  background-color: #eef2ff !important;
+  border-color: #a5b4fc !important;
+  font-weight: 600 !important;
+}
+.paper-action-link.proxy-paywalled:hover {
+  background-color: #e0e7ff !important;
+}
+.paper-action-link.proxy-oa {
+  color: #4338ca !important;
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+}
+.paper-action-link.proxy-oa:hover {
+  background-color: #eef2ff !important;
+}
+
+/* ==========================================================================
+   Dark Theme (html.dark) — High Contrast Academic Slate
+   ========================================================================== */
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body {
+  background-color: #0b1120 !important;
+  color: #e2e8f0 !important;
+}
+
+html.dark header,
+html.dark footer {
+  background-color: #0f172a !important;
+  border-color: #1e293b !important;
+}
+
+html.dark .bg-white {
+  background-color: #111827 !important;
+}
+
+html.dark .bg-slate-50 {
+  background-color: #0f172a !important;
+}
+
+html.dark .bg-slate-100 {
+  background-color: #1e293b !important;
+}
+
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-slate-200:hover {
+  background-color: #334155 !important;
+}
+
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-300 {
+  border-color: #293548 !important;
+}
+
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+
+html.dark .text-slate-700 {
+  color: #cbd5e1 !important;
+}
+
+html.dark .text-slate-600,
+html.dark .text-slate-500 {
+  color: #94a3b8 !important;
+}
+
+html.dark .text-slate-400 {
+  color: #64748b !important;
+}
+
+html.dark .text-blue-700 {
+  color: #60a5fa !important;
+}
+
+html.dark .hover\:text-blue-700:hover {
+  color: #93c5fd !important;
+}
+
+html.dark .text-indigo-700,
+html.dark .text-indigo-800 {
+  color: #a5b4fc !important;
+}
+
+html.dark .bg-indigo-50 {
+  background-color: #1e1b4b !important;
+}
+
+html.dark .border-indigo-200 {
+  border-color: #3730a3 !important;
+}
+
+html.dark .hover\:bg-indigo-100:hover {
+  background-color: #312e81 !important;
+}
+
+html.dark .bg-emerald-50 {
+  background-color: #064e3b !important;
+}
+
+html.dark .border-emerald-200 {
+  border-color: #065f46 !important;
+}
+
+html.dark .text-emerald-800,
+html.dark .text-emerald-700 {
+  color: #6ee7b7 !important;
+}
+
+html.dark .bg-blue-50 {
+  background-color: #172554 !important;
+}
+
+html.dark .border-blue-200 {
+  border-color: #1d4ed8 !important;
+}
+
+html.dark .text-blue-800 {
+  color: #93c5fd !important;
+}
+
+/* Inputs & Selects in Dark Mode */
+html.dark input[type="text"],
+html.dark input[type="password"],
+html.dark select {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark input::placeholder {
+  color: #64748b !important;
+}
+
+/* Results & Paper Cards in Dark Mode */
+html.dark #results-container {
+  color: #e2e8f0 !important;
+}
+
+html.dark .paper-entry {
+  background-color: #111827 !important;
+  border-color: #293548 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35) !important;
+}
+
+html.dark .paper-entry:hover {
+  border-color: #475569 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45) !important;
+}
+
+html.dark .paper-entry.highlighted {
+  border-color: #3b82f6 !important;
+  background-color: #172554 !important;
+}
+
+html.dark .paper-title,
+html.dark a.paper-title,
+html.dark #results-container .paper-title {
+  color: #60a5fa !important;
+}
+
+html.dark .paper-title:hover,
+html.dark a.paper-title:hover {
+  color: #93c5fd !important;
+}
+
+html.dark .paper-oa-badge { color: #34d399; }
+html.dark .paper-paywalled-badge { color: #94a3b8; }
+html.dark .paper-score-badge {
+  color: #e2e8f0;
+  background-color: #1e293b;
+  border-color: #334155;
+}
+html.dark .paper-authors { color: #cbd5e1; }
+html.dark .paper-sep { color: #475569; }
+html.dark .paper-venue { color: #94a3b8; }
+html.dark .paper-doi { color: #94a3b8; }
+html.dark .paper-citations { color: #e2e8f0; }
+html.dark .paper-source-tag { color: #64748b; }
+
+html.dark .paper-snippet,
+html.dark #results-container .paper-snippet {
+  color: #cbd5e1 !important;
+}
+
+html.dark .paper-action-link {
+  color: #cbd5e1 !important;
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+}
+
+html.dark .paper-action-link:hover {
+  background-color: #334155 !important;
+  color: #f8fafc !important;
+}
+
+html.dark .paper-action-link.primary {
+  color: #6ee7b7 !important;
+  background-color: #064e3b !important;
+  border-color: #059669 !important;
+}
+
+html.dark .paper-action-link.primary:hover {
+  background-color: #065f46 !important;
+}
+
+html.dark .paper-action-link.proxy-paywalled {
+  color: #c7d2fe !important;
+  background-color: #1e1b4b !important;
+  border-color: #4f46e5 !important;
+}
+
+html.dark .paper-action-link.proxy-paywalled:hover {
+  background-color: #312e81 !important;
+}
+
+html.dark .paper-action-link.proxy-oa {
+  color: #a5b4fc !important;
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+}
+
+html.dark .paper-action-link.proxy-oa:hover {
+  background-color: #312e81 !important;
+}
+
+/* Filter Tabs in Dark Mode */
+html.dark .tab-btn {
+  color: #cbd5e1 !important;
+  background-color: #1e293b;
+  border-color: #334155;
+}
+
+html.dark .tab-btn:hover {
+  color: #f8fafc !important;
+  background-color: #334155;
+}
+
+html.dark .tab-btn.active {
+  color: #f8fafc !important;
+  background-color: #0f172a !important;
+  border-color: #60a5fa !important;
+}
+
+/* Citation Chips & Prose in Dark Mode */
+html.dark .citation-chip {
+  color: #93c5fd !important;
+  background-color: #172554 !important;
+  border-color: #1d4ed8 !important;
+}
+
+html.dark .citation-chip:hover {
+  background-color: #1e3a8a !important;
+}
+
+html.dark .prose,
+html.dark .prose p,
+html.dark .prose li {
+  color: #cbd5e1 !important;
+}
+
+html.dark .prose h1,
+html.dark .prose h2,
+html.dark .prose h3,
+html.dark .prose strong {
+  color: #f8fafc !important;
+}
+
+html.dark .prose blockquote {
+  border-left-color: #475569;
+  color: #94a3b8 !important;
+}
+
+html.dark .prose code {
+  background-color: #1e293b;
+  color: #e2e8f0 !important;
+  border-color: #334155;
+}
+
+/* Modals backdrop */
+html.dark #paper-modal,
+html.dark #settings-modal {
+  background-color: rgba(2, 6, 23, 0.75) !important;
+}

@@ -51,6 +51,7 @@ const state = {
 document.addEventListener('DOMContentLoaded', () => {
   if (window.lucide) window.lucide.createIcons();
 
+  initThemeToggle();
   initSettingsUI();
   initEventListeners();
   checkBackendHealth();
@@ -60,9 +61,97 @@ document.addEventListener('DOMContentLoaded', () => {
   if (q) {
     const searchInput = document.getElementById('search-query');
     if (searchInput) searchInput.value = q;
+    updateClearSearchButton();
     executeSearch(q);
   }
 });
+
+/* ==========================================================================
+   0. Theme (Light / Dark) & Home Reset
+   ========================================================================== */
+function applyTheme(theme) {
+  const isDark = theme === 'dark';
+  document.documentElement.classList.toggle('dark', isDark);
+  localStorage.setItem('scholar_theme', isDark ? 'dark' : 'light');
+
+  const btn = document.getElementById('btn-toggle-theme');
+  if (btn) {
+    btn.innerHTML = `<i id="theme-icon" data-lucide="${isDark ? 'sun' : 'moon'}" class="w-4 h-4"></i>`;
+    btn.title = isDark ? 'Comută pe tema Light' : 'Comută pe tema Dark';
+    if (window.lucide) window.lucide.createIcons();
+  }
+}
+
+function initThemeToggle() {
+  const saved = localStorage.getItem('scholar_theme') || 'light';
+  applyTheme(saved);
+
+  const btn = document.getElementById('btn-toggle-theme');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const currentlyDark = document.documentElement.classList.contains('dark');
+      applyTheme(currentlyDark ? 'light' : 'dark');
+    });
+  }
+}
+
+function updateClearSearchButton() {
+  const searchInput = document.getElementById('search-query');
+  const btnClear = document.getElementById('btn-clear-search');
+  if (!btnClear || !searchInput) return;
+  const shouldShow = Boolean(searchInput.value.trim() || state.papers.length > 0 || state.currentQuery);
+  btnClear.classList.toggle('hidden', !shouldShow);
+}
+
+function resetSearch() {
+  state.currentQuery = '';
+  state.papers = [];
+  state.filteredPapers = [];
+  state.currentPage = 1;
+  state.activeFilter = 'all';
+  state.selectedPaper = null;
+  state.isSearching = false;
+  state.isLoadingMore = false;
+
+  const searchInput = document.getElementById('search-query');
+  if (searchInput) {
+    searchInput.value = '';
+    searchInput.focus();
+  }
+
+  document.getElementById('results-container').innerHTML = '';
+  document.getElementById('results-meta-bar').classList.add('hidden');
+  document.getElementById('loading-state').classList.add('hidden');
+  document.getElementById('rag-qa-section').classList.add('hidden');
+  document.getElementById('empty-state').classList.remove('hidden');
+
+  const ragAnswerBox = document.getElementById('rag-answer-container');
+  const ragInput = document.getElementById('rag-question-input');
+  if (ragAnswerBox) ragAnswerBox.classList.add('hidden');
+  if (ragInput) ragInput.value = '';
+
+  const loadMoreBox = document.getElementById('load-more-container');
+  if (loadMoreBox) loadMoreBox.classList.add('hidden');
+
+  const exportBtn = document.getElementById('btn-export-all-bib');
+  if (exportBtn) {
+    exportBtn.classList.add('hidden');
+    exportBtn.classList.remove('flex');
+  }
+
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  const filterAll = document.getElementById('filter-all');
+  if (filterAll) filterAll.classList.add('active');
+
+  updateClearSearchButton();
+
+  // Remove ?q= from URL without reloading
+  if (window.location.search) {
+    window.history.replaceState({}, '', window.location.pathname);
+  }
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 
 /* ==========================================================================
    1. Backend Health & Connectivity
@@ -103,11 +192,33 @@ async function checkBackendHealth() {
 function initEventListeners() {
   const searchForm = document.getElementById('search-form');
   const searchInput = document.getElementById('search-query');
+  const btnHomeReset = document.getElementById('btn-home-reset');
+  const btnClearSearch = document.getElementById('btn-clear-search');
+
+  if (btnHomeReset) {
+    btnHomeReset.addEventListener('click', (e) => {
+      e.preventDefault();
+      resetSearch();
+    });
+  }
+
+  if (btnClearSearch) {
+    btnClearSearch.addEventListener('click', () => {
+      resetSearch();
+    });
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener('input', updateClearSearchButton);
+  }
 
   searchForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const query = searchInput.value.trim();
-    if (query) executeSearch(query);
+    if (query) {
+      updateClearSearchButton();
+      executeSearch(query);
+    }
   });
 
   // Preset topic pills
@@ -115,6 +226,7 @@ function initEventListeners() {
     btn.addEventListener('click', () => {
       const topic = btn.getAttribute('data-topic');
       searchInput.value = topic;
+      updateClearSearchButton();
       executeSearch(topic);
     });
   });
@@ -1124,42 +1236,40 @@ function renderPaperCards() {
 
   container.innerHTML = state.filteredPapers.map((paper, idx) => {
     const oaStatusText = paper.isOpenAccess
-      ? `<span style="color: #047857; font-weight: 700;">[Open Access &bull; PDF Gratuit]</span>`
-      : `<span style="color: #475569; font-weight: 600;">[Paywalled]</span>`;
+      ? `<span class="paper-oa-badge">[Open Access &bull; PDF Gratuit]</span>`
+      : `<span class="paper-paywalled-badge">[Paywalled]</span>`;
 
     const semanticScoreText = paper.semanticScore !== null && paper.semanticScore !== undefined
-      ? `<span style="color: #1e293b; font-family: monospace; font-size: 11px; background-color: #f1f5f9; padding: 2px 6px; border-radius: 4px; border: 1px solid #cbd5e1;">Relevanță: ${Math.round(paper.semanticScore * 100)}%</span>`
+      ? `<span class="paper-score-badge">Relevanță: ${Math.round(paper.semanticScore * 100)}%</span>`
       : '';
 
     const formattedAuthors = paper.authors.slice(0, 4).join(', ') + (paper.authors.length > 4 ? ' et al.' : '');
     const proxyAction = resolveProxyAction(paper);
-    const proxyBtnStyle = !paper.isOpenAccess
-      ? 'color: #3730a3; background-color: #eef2ff; border: 1px solid #a5b4fc; font-weight: 600; padding: 3px 8px; border-radius: 4px; text-decoration: none; cursor: pointer;'
-      : 'color: #4338ca; background-color: #f8fafc; border: 1px solid #cbd5e1; padding: 3px 8px; border-radius: 4px; text-decoration: none; cursor: pointer;';
+    const proxyBtnClass = !paper.isOpenAccess ? 'paper-action-link proxy-paywalled' : 'paper-action-link proxy-oa';
 
     return `
-      <article id="paper-card-${paper.id}" class="paper-entry space-y-2" style="background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 1rem 1.25rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+      <article id="paper-card-${paper.id}" class="paper-entry space-y-2">
         <div class="space-y-1">
-          <h3 class="leading-snug" style="margin: 0; padding: 0;">
-            <a href="javascript:void(0)" onclick="openPaperModal('${paper.id}')" class="paper-title" style="color: #1d4ed8 !important; font-size: 1.05rem; font-weight: 700; text-decoration: none;">
+          <h3 class="leading-snug m-0 p-0">
+            <a href="javascript:void(0)" onclick="openPaperModal('${paper.id}')" class="paper-title">
               ${escapeHtml(paper.title)}
             </a>
           </h3>
 
           <!-- Academic citation line (Google Scholar style) -->
-          <div class="paper-citation-line flex items-center gap-1.5 flex-wrap" style="color: #047857; font-size: 0.8125rem; line-height: 1.4;">
+          <div class="paper-citation-line flex items-center gap-1.5 flex-wrap">
             ${oaStatusText}
-            <span style="color: #334155; font-weight: 500;">${escapeHtml(formattedAuthors)}</span>
-            <span style="color: #94a3b8;">&mdash;</span>
-            <span style="color: #475569; font-style: italic;">${escapeHtml(paper.venue)} (${paper.year})</span>
-            ${paper.doi ? `<span style="color: #94a3b8;">&bull;</span> <span style="color: #475569; font-family: monospace;">doi:${escapeHtml(paper.doi)}</span>` : ''}
-            ${paper.citations > 0 ? `<span style="color: #94a3b8;">&bull;</span> <span style="color: #334155; font-weight: 600;">Citat de ${paper.citations.toLocaleString()} ori</span>` : ''}
+            <span class="paper-authors">${escapeHtml(formattedAuthors)}</span>
+            <span class="paper-sep">&mdash;</span>
+            <span class="paper-venue">${escapeHtml(paper.venue)} (${paper.year})</span>
+            ${paper.doi ? `<span class="paper-sep">&bull;</span> <span class="paper-doi">doi:${escapeHtml(paper.doi)}</span>` : ''}
+            ${paper.citations > 0 ? `<span class="paper-sep">&bull;</span> <span class="paper-citations">Citat de ${paper.citations.toLocaleString()} ori</span>` : ''}
             ${semanticScoreText}
           </div>
         </div>
 
         <!-- Abstract snippet -->
-        <p class="paper-snippet leading-relaxed" style="color: #1e293b !important; font-size: 0.84rem; line-height: 1.55; margin: 0.35rem 0;">
+        <p class="paper-snippet leading-relaxed my-1.5">
           ${escapeHtml(paper.abstract)}
         </p>
 
@@ -1167,39 +1277,39 @@ function renderPaperCards() {
         <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
           <div class="flex items-center gap-2 flex-wrap">
             ${paper.isOpenAccess && paper.oaPdfUrl ? `
-              <a href="${paper.oaPdfUrl}" target="_blank" rel="noopener noreferrer" class="paper-action-link primary" style="color: #065f46; background-color: #ecfdf5; border: 1px solid #6ee7b7; font-weight: 600; padding: 3px 8px; border-radius: 4px; text-decoration: none;">
+              <a href="${paper.oaPdfUrl}" target="_blank" rel="noopener noreferrer" class="paper-action-link primary">
                 <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
                 <span>Descarcă PDF</span>
               </a>
             ` : ''}
             ${proxyAction && proxyAction.mode === 'direct' ? `
-              <a href="${escapeHtml(proxyAction.url)}" target="_blank" rel="noopener noreferrer" class="paper-action-link" style="${proxyBtnStyle}" title="Deschide articolul direct prin sesiunea ta E-nformation">
+              <a href="${escapeHtml(proxyAction.url)}" target="_blank" rel="noopener noreferrer" class="${proxyBtnClass}" title="Deschide articolul direct prin sesiunea ta E-nformation">
                 <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
                 <span>${escapeHtml(proxyAction.label)}</span>
               </a>
             ` : (proxyAction && proxyAction.mode === 'source' ? `
-              <button onclick="openEnformationSourceWithCopy('${paper.id}', '${escapeHtml(proxyAction.url)}', '${escapeHtml(proxyAction.publisherLabel || 'E-nformation')}')" class="paper-action-link" style="${proxyBtnStyle}" title="Copiază DOI-ul în clipboard și deschide platforma autentificată prin E-nformation">
+              <button onclick="openEnformationSourceWithCopy('${paper.id}', '${escapeHtml(proxyAction.url)}', '${escapeHtml(proxyAction.publisherLabel || 'E-nformation')}')" class="${proxyBtnClass}" title="Copiază DOI-ul în clipboard și deschide platforma autentificată prin E-nformation">
                 <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
                 <span>${escapeHtml(proxyAction.label)}</span>
               </button>
             ` : '')}
             ${paper.landingUrl ? `
-              <a href="${paper.landingUrl}" target="_blank" rel="noopener noreferrer" class="paper-action-link" style="color: #334155; background-color: #f1f5f9; border: 1px solid #cbd5e1; padding: 3px 8px; border-radius: 4px; text-decoration: none;">
+              <a href="${paper.landingUrl}" target="_blank" rel="noopener noreferrer" class="paper-action-link">
                 <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                 <span>Publisher / DOI</span>
               </a>
             ` : ''}
-            <button onclick="copySingleBibTeX('${paper.id}')" class="paper-action-link" style="color: #334155; background-color: #f1f5f9; border: 1px solid #cbd5e1; padding: 3px 8px; border-radius: 4px; cursor: pointer;">
+            <button onclick="copySingleBibTeX('${paper.id}')" class="paper-action-link cursor-pointer">
               <i data-lucide="quote" class="w-3.5 h-3.5"></i>
               <span>Citează</span>
             </button>
-            <button onclick="openPaperModal('${paper.id}')" class="paper-action-link" style="color: #334155; background-color: #f1f5f9; border: 1px solid #cbd5e1; padding: 3px 8px; border-radius: 4px; cursor: pointer;">
+            <button onclick="openPaperModal('${paper.id}')" class="paper-action-link cursor-pointer">
               <i data-lucide="info" class="w-3.5 h-3.5"></i>
               <span>Abstract & Detalii</span>
             </button>
           </div>
 
-          <div style="font-size: 11px; color: #64748b;" class="hidden sm:block">
+          <div class="paper-source-tag hidden sm:block">
             Sursă: ${escapeHtml(paper.abstractSource || 'Index')}
           </div>
         </div>

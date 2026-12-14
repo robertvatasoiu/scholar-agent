@@ -15,7 +15,12 @@
   <!-- Marked for Markdown rendering -->
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=20261214_05">
+  <link rel="stylesheet" href="styles.css?v=20261214_06">
+  <script>
+    if (localStorage.getItem('scholar_theme') === 'dark') {
+      document.documentElement.classList.add('dark');
+    }
+  </script>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen font-sans antialiased text-sm">
 
@@ -23,7 +28,7 @@
   <header class="border-b border-slate-200 bg-white sticky top-0 z-40">
     <div class="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <a href="#" class="flex items-center gap-2 text-slate-900 font-bold text-base tracking-tight hover:text-blue-700">
+        <a id="btn-home-reset" href="#" title="Înapoi la pagina principală / Resetează căutarea" class="flex items-center gap-2 text-slate-900 font-bold text-base tracking-tight hover:text-blue-700 transition cursor-pointer">
           <i data-lucide="graduation-cap" class="w-5 h-5 text-blue-700"></i>
           <span>ScholarAgent</span>
         </a>
@@ -53,6 +58,10 @@
           <span>Setări</span>
         </button>
 
+        <button id="btn-toggle-theme" title="Comută tema Light / Dark" class="p-1.5 rounded bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-600 hover:text-slate-900 transition" aria-label="Comută tema Light / Dark">
+          <i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+
         <a href="https://github.com/robertvatasoiu/scholar-agent" target="_blank" rel="noopener noreferrer" class="p-1.5 rounded text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition" title="GitHub">
           <i data-lucide="github" class="w-4 h-4"></i>
         </a>
@@ -73,10 +82,19 @@
               type="text" 
               id="search-query" 
               placeholder="Introdu o temă de cercetare, cuvinte cheie sau un DOI (ex: 'deep reinforcement learning robotics')"
-              class="w-full pl-10 pr-4 py-2 bg-white border border-slate-300 rounded text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition"
+              class="w-full pl-10 pr-9 py-2 bg-white border border-slate-300 rounded text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition"
               required
               autocomplete="off"
             />
+            <button
+              type="button"
+              id="btn-clear-search"
+              title="Șterge căutarea și revino la pagina inițială"
+              class="hidden absolute right-2.5 top-2 p-1 text-slate-400 hover:text-slate-700 rounded transition"
+              aria-label="Șterge căutarea"
+            >
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
           </div>
           <button 
             type="submit" 
@@ -475,6 +493,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=20261214_05"></script></script>
+  <script src="app.js?v=20261214_06"></script></script>
 </body>
 </html>
