@@ -290,7 +290,9 @@ function initSettingsUI() {
   });
 }
 
-// Known publisher metadata for E-nformation HAN routing (all 19 verified PoliBuc Anelis Plus sourceIDs)
+// Known publisher metadata for E-nformation deep-linking (all 19 verified PoliBuc Anelis Plus sourceIDs)
+// Canonical deep-link format verified live:
+//   https://z.e-nformation.ro/<Institution>?action=source&sourceID=<sourceId>&url=<targetPublisherUrl>
 const PUBLISHER_RULES = [
   {
     key: 'ieeexplore.ieee.org',
@@ -300,7 +302,12 @@ const PUBLISHER_RULES = [
     hostPatterns: ['ieeexplore.ieee.org'],
     doiPrefixes: ['10.1109/'],
     publisherRegex: /\bieee\b/i,
-    searchUrl: (hanHost, query) => `https://${hanHost}/search/searchresult.jsp?queryText=${encodeURIComponent(query)}`
+    targetUrl: (query, doi) => {
+      // IEEE DOIs end with the numeric arnumber (e.g. 10.1109/aibdf67964.2025.11440704 -> /document/11440704)
+      const arMatch = doi && doi.match(/\.(\d{5,})$/);
+      if (arMatch) return `https://ieeexplore.ieee.org/document/${arMatch[1]}`;
+      return `https://ieeexplore.ieee.org/search/searchresult.jsp?queryText=${encodeURIComponent(query)}`;
+    }
   },
   {
     key: 'www.sciencedirect.com',
@@ -310,7 +317,7 @@ const PUBLISHER_RULES = [
     hostPatterns: ['sciencedirect.com'],
     doiPrefixes: ['10.1016/'],
     publisherRegex: /elsevier|sciencedirect|cell press/i,
-    searchUrl: (hanHost, query) => `https://${hanHost}/search?qs=${encodeURIComponent(query)}`
+    targetUrl: (query) => `https://www.sciencedirect.com/search?qs=${encodeURIComponent(query)}`
   },
   {
     key: 'link.springer.com',
@@ -320,7 +327,7 @@ const PUBLISHER_RULES = [
     hostPatterns: ['link.springer.com', 'springer.com'],
     doiPrefixes: ['10.1007/', '10.1057/', '10.1186/'],
     publisherRegex: /springer/i,
-    searchUrl: (hanHost, query) => `https://${hanHost}/search?query=${encodeURIComponent(query)}`
+    targetUrl: (query) => `https://link.springer.com/search?query=${encodeURIComponent(query)}`
   },
   {
     key: 'www.nature.com',
@@ -330,7 +337,12 @@ const PUBLISHER_RULES = [
     hostPatterns: ['nature.com'],
     doiPrefixes: ['10.1038/'],
     publisherRegex: /\bnature\b/i,
-    searchUrl: (hanHost, query) => `https://${hanHost}/search?q=${encodeURIComponent(query)}`
+    targetUrl: (query, doi) => {
+      if (doi && /^10\.1038\/[^/]+$/i.test(doi)) {
+        return `https://www.nature.com/articles/${doi.replace(/^10\.1038\//i, '')}`;
+      }
+      return `https://www.nature.com/search?q=${encodeURIComponent(query)}`;
+    }
   },
   {
     key: 'onlinelibrary.wiley.com',
@@ -340,7 +352,7 @@ const PUBLISHER_RULES = [
     hostPatterns: ['onlinelibrary.wiley.com', 'wiley.com'],
     doiPrefixes: ['10.1002/', '10.1111/'],
     publisherRegex: /\bwiley\b/i,
-    searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/doi/${doi}` : `https://${hanHost}/action/doSearch?AllField=${encodeURIComponent(query)}`
+    targetUrl: (query, doi) => doi ? `https://onlinelibrary.wiley.com/doi/${doi}` : `https://onlinelibrary.wiley.com/action/doSearch?AllField=${encodeURIComponent(query)}`
   },
   {
     key: 'digital-library.theiet.org',
@@ -350,7 +362,7 @@ const PUBLISHER_RULES = [
     hostPatterns: ['digital-library.theiet.org', 'ietresearch.onlinelibrary.wiley.com', 'theiet.org'],
     doiPrefixes: ['10.1049/'],
     publisherRegex: /institution of engineering and technology|\biet\b/i,
-    searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/doi/${doi}` : `https://${hanHost}/action/doSearch?AllField=${encodeURIComponent(query)}`
+    targetUrl: (query, doi) => doi ? `https://digital-library.theiet.org/doi/${doi}` : `https://digital-library.theiet.org/action/doSearch?AllField=${encodeURIComponent(query)}`
   },
   {
     key: 'www.tandfonline.com',
@@ -360,7 +372,7 @@ const PUBLISHER_RULES = [
     hostPatterns: ['tandfonline.com'],
     doiPrefixes: ['10.1080/'],
     publisherRegex: /taylor\s*&\s*francis|informa/i,
-    searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/doi/full/${doi}` : `https://${hanHost}/action/doSearch?AllField=${encodeURIComponent(query)}`
+    targetUrl: (query, doi) => doi ? `https://www.tandfonline.com/doi/full/${doi}` : `https://www.tandfonline.com/action/doSearch?AllField=${encodeURIComponent(query)}`
   },
   {
     key: 'journals.sagepub.com',
@@ -370,7 +382,7 @@ const PUBLISHER_RULES = [
     hostPatterns: ['sagepub.com'],
     doiPrefixes: ['10.1177/'],
     publisherRegex: /\bsage\b/i,
-    searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/doi/${doi}` : `https://${hanHost}/action/doSearch?AllField=${encodeURIComponent(query)}`
+    targetUrl: (query, doi) => doi ? `https://journals.sagepub.com/doi/${doi}` : `https://journals.sagepub.com/action/doSearch?AllField=${encodeURIComponent(query)}`
   },
   {
     key: 'pubs.acs.org',
@@ -380,7 +392,7 @@ const PUBLISHER_RULES = [
     hostPatterns: ['pubs.acs.org'],
     doiPrefixes: ['10.1021/'],
     publisherRegex: /american chemical society|\bacs\b/i,
-    searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/doi/${doi}` : `https://${hanHost}/action/doSearch?AllField=${encodeURIComponent(query)}`
+    targetUrl: (query, doi) => doi ? `https://pubs.acs.org/doi/${doi}` : `https://pubs.acs.org/action/doSearch?AllField=${encodeURIComponent(query)}`
   },
   {
     key: 'scitation.org',
@@ -390,7 +402,7 @@ const PUBLISHER_RULES = [
     hostPatterns: ['pubs.aip.org', 'scitation.org'],
     doiPrefixes: ['10.1063/'],
     publisherRegex: /american institute of physics|\baip\b/i,
-    searchUrl: (hanHost, query) => `https://${hanHost}/search-results?q=${encodeURIComponent(query)}`
+    targetUrl: (query) => `https://pubs.aip.org/search-results?q=${encodeURIComponent(query)}`
   },
   {
     key: 'journals.aps.org',
@@ -400,7 +412,7 @@ const PUBLISHER_RULES = [
     hostPatterns: ['journals.aps.org'],
     doiPrefixes: ['10.1103/'],
     publisherRegex: /american physical society|\baps\b/i,
-    searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/doi/${doi}` : `https://${hanHost}/search/results?sort=relevance&clauses=${encodeURIComponent(JSON.stringify([{ field: 'all', value: query, operator: 'AND' }]))}`
+    targetUrl: (query, doi) => doi ? `https://journals.aps.org/doi/${doi}` : `https://journals.aps.org/search/results?q=${encodeURIComponent(query)}`
   },
   {
     key: 'iopscience.iop.org',
@@ -410,7 +422,7 @@ const PUBLISHER_RULES = [
     hostPatterns: ['iopscience.iop.org'],
     doiPrefixes: ['10.1088/'],
     publisherRegex: /iop publishing|institute of physics/i,
-    searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/article/${doi}` : `https://${hanHost}/nsearch?terms=${encodeURIComponent(query)}`
+    targetUrl: (query, doi) => doi ? `https://iopscience.iop.org/article/${doi}` : `https://iopscience.iop.org/nsearch?terms=${encodeURIComponent(query)}`
   },
   {
     key: 'pubs.rsc.org',
@@ -420,7 +432,7 @@ const PUBLISHER_RULES = [
     hostPatterns: ['pubs.rsc.org'],
     doiPrefixes: ['10.1039/'],
     publisherRegex: /royal society of chemistry|\brsc\b/i,
-    searchUrl: (hanHost, query) => `https://${hanHost}/en/results?searchtext=${encodeURIComponent(query)}`
+    targetUrl: (query) => `https://pubs.rsc.org/en/results?searchtext=${encodeURIComponent(query)}`
   },
   {
     key: 'www.emerald.com',
@@ -430,7 +442,7 @@ const PUBLISHER_RULES = [
     hostPatterns: ['emerald.com'],
     doiPrefixes: ['10.1108/'],
     publisherRegex: /\bemerald\b/i,
-    searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/insight/content/doi/${doi}/full/html` : `https://${hanHost}/insight/search?q=${encodeURIComponent(query)}`
+    targetUrl: (query, doi) => doi ? `https://www.emerald.com/insight/content/doi/${doi}/full/html` : `https://www.emerald.com/insight/search?q=${encodeURIComponent(query)}`
   },
   {
     key: 'www.degruyterbrill.com',
@@ -440,7 +452,7 @@ const PUBLISHER_RULES = [
     hostPatterns: ['degruyter.com', 'degruyterbrill.com'],
     doiPrefixes: ['10.1515/'],
     publisherRegex: /de gruyter/i,
-    searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/document/doi/${doi}/html` : `https://${hanHost}/search?query=${encodeURIComponent(query)}`
+    targetUrl: (query, doi) => doi ? `https://www.degruyterbrill.com/document/doi/${doi}/html` : `https://www.degruyterbrill.com/search?query=${encodeURIComponent(query)}`
   },
   {
     key: 'www.cabidigitallibrary.org',
@@ -450,7 +462,7 @@ const PUBLISHER_RULES = [
     hostPatterns: ['cabidigitallibrary.org'],
     doiPrefixes: ['10.1079/'],
     publisherRegex: /\bcabi\b/i,
-    searchUrl: (hanHost, query, doi) => doi ? `https://${hanHost}/doi/${doi}` : `https://${hanHost}/action/doSearch?AllField=${encodeURIComponent(query)}`
+    targetUrl: (query, doi) => doi ? `https://www.cabidigitallibrary.org/doi/${doi}` : `https://www.cabidigitallibrary.org/action/doSearch?AllField=${encodeURIComponent(query)}`
   },
   {
     key: 'www.proquest.com',
@@ -460,7 +472,7 @@ const PUBLISHER_RULES = [
     hostPatterns: ['proquest.com'],
     doiPrefixes: [],
     publisherRegex: /proquest/i,
-    searchUrl: (hanHost, query) => `https://${hanHost}/results?searchQuery=${encodeURIComponent(query)}`
+    targetUrl: (query) => `https://www.proquest.com/results?searchQuery=${encodeURIComponent(query)}`
   },
   {
     key: 'www.scopus.com',
@@ -470,7 +482,7 @@ const PUBLISHER_RULES = [
     hostPatterns: ['scopus.com'],
     doiPrefixes: [],
     publisherRegex: /^$/i,
-    searchUrl: (hanHost, query) => `https://${hanHost}/results/results.uri?s=${encodeURIComponent(query)}`
+    targetUrl: (query) => `https://www.scopus.com/results/results.uri?s=${encodeURIComponent(query)}`
   },
   {
     key: 'www.webofscience.com',
@@ -480,7 +492,7 @@ const PUBLISHER_RULES = [
     hostPatterns: ['webofscience.com'],
     doiPrefixes: [],
     publisherRegex: /^$/i,
-    searchUrl: (hanHost, query) => `https://${hanHost}/wos/woscc/basic-search`
+    targetUrl: () => `https://www.webofscience.com/wos/woscc/basic-search`
   }
 ];
 
@@ -598,30 +610,39 @@ function resolveProxyAction(paper) {
       }
     }
 
-    // 1b. Match publisher against all 19 verified Anelis Plus sourceIDs
+    // 1b. Match publisher against all 19 verified Anelis Plus sourceIDs -> direct deep-link via &url=
     for (const rule of PUBLISHER_RULES) {
       const doiMatch = cleanDoi && rule.doiPrefixes.some(p => cleanDoi.toLowerCase().startsWith(p));
       const pubMatch = paper.publisher && rule.publisherRegex.test(paper.publisher);
       const urlMatch = landingUrl && rule.hostPatterns.some(hp => landingUrl.toLowerCase().includes(hp));
 
       if (doiMatch || pubMatch || urlMatch) {
-        // If user also added an active-session HAN host for this publisher, deep-link directly!
+        const query = cleanDoi || paper.title;
+        // Prefer the exact publisher landingUrl if it's already on the publisher's own domain (not doi.org)
+        const isDirectPublisherUrl = landingUrl && rule.hostPatterns.some(hp => landingUrl.toLowerCase().includes(hp));
+        const destUrl = isDirectPublisherUrl ? landingUrl : rule.targetUrl(query, cleanDoi);
+
+        // If user also added an active-session HAN host override, rewrite directly to that host
         const activeHanHost = hosts[rule.key];
-        if (activeHanHost) {
-          const query = cleanDoi || paper.title;
-          return {
-            url: rule.searchUrl(activeHanHost, query, cleanDoi),
-            label: `Via E-nformation (${rule.shortLabel})`,
-            mode: 'direct'
-          };
+        if (activeHanHost && destUrl) {
+          try {
+            const parsedDest = new URL(destUrl);
+            return {
+              url: `https://${activeHanHost}${parsedDest.pathname}${parsedDest.search}${parsedDest.hash}`,
+              label: `Via E-nformation (${rule.shortLabel})`,
+              mode: 'direct'
+            };
+          } catch {
+            // fall through to sourceID deep-link
+          }
         }
-        // Otherwise use the permanent, non-expiring z.e-nformation.ro/<inst>?action=source&sourceID=... link + auto-copy DOI
+
+        // Canonical permanent deep-link: z.e-nformation.ro/<inst>?action=source&sourceID=<ID>&url=<destUrl>
         if (rule.sourceId) {
           return {
-            url: `https://z.e-nformation.ro/${inst}?action=source&sourceID=${encodeURIComponent(rule.sourceId)}`,
+            url: `https://z.e-nformation.ro/${inst}?action=source&sourceID=${encodeURIComponent(rule.sourceId)}&url=${destUrl}`,
             label: `Via E-nformation (${rule.shortLabel})`,
-            publisherLabel: rule.label,
-            mode: 'source'
+            mode: 'direct'
           };
         }
       }
