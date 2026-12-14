@@ -303,8 +303,8 @@ const PUBLISHER_RULES = [
     doiPrefixes: ['10.1109/'],
     publisherRegex: /\bieee\b/i,
     targetUrl: (query, doi) => {
-      // IEEE DOIs end with the numeric arnumber (e.g. 10.1109/aibdf67964.2025.11440704 -> /document/11440704)
-      const arMatch = doi && doi.match(/\.(\d{5,})$/);
+      // IEEE Xplore arnumbers are 6+ digits and never start with 0 (excludes 5-digit CS conference sequence numbers like .00106)
+      const arMatch = doi && doi.match(/\.([1-9]\d{5,})$/);
       if (arMatch) return `https://ieeexplore.ieee.org/document/${arMatch[1]}`;
       return `https://ieeexplore.ieee.org/search/searchresult.jsp?queryText=${encodeURIComponent(query)}`;
     }
@@ -745,6 +745,12 @@ async function executeSearch(query) {
 
   const loadMoreBox = document.getElementById('load-more-container');
   if (loadMoreBox) loadMoreBox.classList.add('hidden');
+
+  // Reset previous RAG answer when starting a new search
+  const ragAnswerBox = document.getElementById('rag-answer-container');
+  const ragInput = document.getElementById('rag-question-input');
+  if (ragAnswerBox) ragAnswerBox.classList.add('hidden');
+  if (ragInput) ragInput.value = '';
 
   const enableSemantic = document.getElementById('chk-semantic-rerank').checked;
   const limit = state.limitPerPage || 25;
@@ -1292,8 +1298,72 @@ function openPaperModal(paperId) {
 
   document.getElementById('modal-bibtex').textContent = generateBibTeX(paper);
 
+  // Trigger live Unpaywall check
+  checkUnpaywallStatus(paper);
+
   modal.classList.remove('hidden');
   if (window.lucide) window.lucide.createIcons();
+}
+
+async function checkUnpaywallStatus(paper) {
+  const statusEl = document.getElementById('modal-unpaywall-status');
+  const infoEl = document.getElementById('modal-unpaywall-info');
+  const btnDownloadPdf = document.getElementById('modal-btn-download-pdf');
+  if (!statusEl || !infoEl) return;
+
+  const cleanDoi = paper && paper.doi ? paper.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').trim() : '';
+  if (!cleanDoi) {
+    statusEl.className = 'text-slate-500 font-medium';
+    statusEl.textContent = 'Indisponibil (fără DOI)';
+    infoEl.textContent = 'Lucrarea nu are un DOI asociat pentru interogarea Unpaywall.';
+    return;
+  }
+
+  statusEl.className = 'text-slate-500 animate-pulse';
+  statusEl.textContent = 'Verificare...';
+  infoEl.textContent = '';
+
+  try {
+    const email = state.settings.email || 'academic.researcher@scholaragent.app';
+    const res = await fetch(`https://api.unpaywall.org/v2/${encodeURIComponent(cleanDoi)}?email=${encodeURIComponent(email)}`);
+    if (!state.selectedPaper || state.selectedPaper.id !== paper.id) return;
+
+    if (!res.ok) {
+      statusEl.className = 'text-slate-600 font-medium';
+      statusEl.textContent = 'Neindexat în Unpaywall';
+      infoEl.textContent = paper.isOpenAccess
+        ? 'Articolul este marcat Open Access în indexul principal.'
+        : 'Folosește butonul Via E-nformation de mai jos pentru acces instituțional.';
+      return;
+    }
+
+    const data = await res.json();
+    if (!state.selectedPaper || state.selectedPaper.id !== paper.id) return;
+
+    if (data.is_oa) {
+      const oaLabel = data.oa_status ? data.oa_status.toUpperCase() : 'OA';
+      const bestLoc = data.best_oa_location || {};
+      const pdfUrl = bestLoc.url_for_pdf || bestLoc.url;
+      statusEl.className = 'text-emerald-700 font-semibold';
+      statusEl.textContent = `Open Access (${oaLabel})`;
+      infoEl.textContent = bestLoc.host_type
+        ? `Versiune legală gratuită găsită (${bestLoc.host_type}${bestLoc.version ? ' • ' + bestLoc.version : ''}).`
+        : 'Versiune Open Access disponibilă legal.';
+      if (pdfUrl && btnDownloadPdf) {
+        btnDownloadPdf.href = pdfUrl;
+        btnDownloadPdf.classList.remove('hidden');
+      }
+    } else {
+      statusEl.className = 'text-slate-700 font-medium';
+      statusEl.textContent = 'Paywalled (fără copie gratuită)';
+      infoEl.textContent = 'Nu există o versiune Open Access în Unpaywall. Folosește butonul Via E-nformation de mai jos pentru acces instituțional.';
+    }
+  } catch (err) {
+    if (!state.selectedPaper || state.selectedPaper.id !== paper.id) return;
+    statusEl.className = 'text-slate-500 font-medium';
+    statusEl.textContent = paper.isOpenAccess ? 'Open Access (din index)' : 'Verificare indisponibilă';
+    infoEl.textContent = 'Nu s-a putut contacta API-ul Unpaywall în acest moment.';
+  }
 }
 
 function closeModal() {
