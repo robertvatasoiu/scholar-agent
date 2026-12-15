@@ -583,6 +583,23 @@ function initSettingsUI() {
   });
 }
 
+/**
+ * Numărul documentului IEEE Xplore (arnumber) dedus din DOI, doar când este sigur; altfel null.
+ *  - 10.1109/5.771073: format vechi, sufixul este arnumber.
+ *  - 10.1109/ICASSP.2018.8461375: conferință, sufixul este arnumber.
+ *  - 10.1109/TPAMI.2020.2992934: revistă, sufixul este un ID intern, NU arnumber.
+ * Conferințele și revistele au același format, dar ID-urile revistelor sunt mult sub arnumber-ele din acei ani.
+ */
+function ieeeArnumberFromDoi(doi) {
+  if (!doi) return null;
+  const legacy = doi.match(/^10\.1109\/\d+\.([1-9]\d{4,})$/);
+  if (legacy) return legacy[1];
+  const dated = doi.match(/^10\.1109\/.+\.((?:19|20)\d{2})\.([1-9]\d{6,})$/);
+  if (!dated) return null;
+  const minArnumber = Number(dated[1]) >= 2018 ? 8000000 : 4000000;
+  return Number(dated[2]) >= minArnumber ? dated[2] : null;
+}
+
 // Known publisher metadata for E-nformation deep-linking (all 19 verified PoliBuc Anelis Plus sourceIDs)
 // Canonical deep-link format verified live:
 //   https://z.e-nformation.ro/<Institution>?action=source&sourceID=<sourceId>&url=<targetPublisherUrl>
@@ -596,9 +613,8 @@ const PUBLISHER_RULES = [
     doiPrefixes: ['10.1109/'],
     publisherRegex: /\bieee\b/i,
     targetUrl: (query, doi) => {
-      // IEEE Xplore arnumbers are 6+ digits and never start with 0 (excludes 5-digit CS conference sequence numbers like .00106)
-      const arMatch = doi && doi.match(/\.([1-9]\d{5,})$/);
-      if (arMatch) return `https://ieeexplore.ieee.org/document/${arMatch[1]}`;
+      const arnumber = ieeeArnumberFromDoi(doi);
+      if (arnumber) return `https://ieeexplore.ieee.org/document/${arnumber}`;
       return `https://ieeexplore.ieee.org/search/searchresult.jsp?queryText=${encodeURIComponent(query)}`;
     }
   },
@@ -1475,6 +1491,7 @@ function renderPaperCards() {
 
     const formattedAuthors = paper.authors.slice(0, 4).join(', ') + (paper.authors.length > 4 ? ' et al.' : '');
     const proxyAction = resolveProxyAction(paper);
+    const publisherLink = getPublisherLink(paper);
     const proxyBtnClass = !paper.isOpenAccess ? 'paper-action-link proxy-paywalled' : 'paper-action-link proxy-oa';
 
     return `
@@ -1523,10 +1540,10 @@ function renderPaperCards() {
                 <span>${escapeHtml(proxyAction.label)}</span>
               </button>
             ` : '')}
-            ${paper.landingUrl ? `
-              <a href="${paper.landingUrl}" target="_blank" rel="noopener noreferrer" class="paper-action-link">
+            ${publisherLink ? `
+              <a href="${escapeHtml(publisherLink.url)}" target="_blank" rel="noopener noreferrer" class="paper-action-link">
                 <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-                <span>Publisher / DOI</span>
+                <span>${publisherLink.label}</span>
               </a>
             ` : ''}
             <button onclick="copySingleBibTeX('${paper.id}')" class="paper-action-link cursor-pointer">
@@ -1608,8 +1625,10 @@ function openPaperModal(paperId) {
     btnDownloadPdf.classList.add('hidden');
   }
 
-  if (paper.landingUrl) {
-    btnPublisher.href = paper.landingUrl;
+  const publisherLink = getPublisherLink(paper);
+  if (publisherLink) {
+    btnPublisher.href = publisherLink.url;
+    document.getElementById('modal-btn-publisher-label').textContent = publisherLink.label;
     btnPublisher.classList.remove('hidden');
   } else {
     btnPublisher.classList.add('hidden');
@@ -1634,8 +1653,7 @@ function getIeeeArnumber(paper) {
     if (urlMatch) return urlMatch[1];
   }
   const cleanDoi = paper.doi ? paper.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').trim() : '';
-  const doiMatch = cleanDoi && cleanDoi.match(/\.([1-9]\d{5,})$/);
-  return doiMatch ? doiMatch[1] : null;
+  return ieeeArnumberFromDoi(cleanDoi);
 }
 
 function isIeeePaper(paper) {
@@ -1646,6 +1664,20 @@ function isIeeePaper(paper) {
     Boolean(paper.publisher && /\bieee\b/i.test(paper.publisher)) ||
     Boolean(paper.landingUrl && paper.landingUrl.toLowerCase().includes('ieeexplore.ieee.org'))
   );
+}
+
+/**
+ * Linkul oficial al articolului: IEEE Xplore (fără proxy) pentru lucrările IEEE, altfel pagina editorului / DOI.
+ * Pentru IEEE folosim DOI-ul, care redirecționează la documentul corect; sufixul DOI nu este mereu arnumber.
+ */
+function getPublisherLink(paper) {
+  if (isIeeePaper(paper)) {
+    let url = `https://ieeexplore.ieee.org/search/searchresult.jsp?queryText=${encodeURIComponent(paper.title)}`;
+    if (/^https?:\/\/ieeexplore\.ieee\.org\//i.test(paper.landingUrl || '')) url = paper.landingUrl;
+    else if (paper.doiUrl) url = paper.doiUrl;
+    return { url, label: 'IEEE Xplore' };
+  }
+  return paper.landingUrl ? { url: paper.landingUrl, label: 'Publisher / DOI' } : null;
 }
 
 function updateModalProxyButtons(paper) {
