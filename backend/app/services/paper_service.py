@@ -18,6 +18,18 @@ def reconstruct_openalex_abstract(inverted_index: Optional[Dict[str, List[int]]]
     sorted_positions = sorted(words_by_pos.keys())
     return " ".join([words_by_pos[p] for p in sorted_positions])
 
+class OpenAlexError(Exception):
+    def __init__(self, status: int, has_key: bool):
+        if status == 429 and has_key:
+            message = "Limita OpenAlex pentru cheia folosită a fost atinsă. Rezultatele sunt incomplete."
+        elif status == 429:
+            message = "Limita zilnică gratuită OpenAlex a fost atinsă. Adaugă o cheie gratuită în Setări."
+        elif has_key and status in (401, 403):
+            message = "Cheia OpenAlex nu este validă sau nu a fost activată. Verific-o în Setări."
+        else:
+            message = f"OpenAlex a răspuns cu o eroare (HTTP {status}). Rezultatele sunt incomplete."
+        super().__init__(message)
+
 class PaperService:
     def __init__(self, polite_email: str = "researcher@scholaragent.app"):
         self.polite_email = polite_email
@@ -33,7 +45,9 @@ class PaperService:
         ieee_key: Optional[str] = None,
         elsevier_key: Optional[str] = None,
         springer_key: Optional[str] = None,
-        s2_key: Optional[str] = None
+        s2_key: Optional[str] = None,
+        openalex_key: Optional[str] = None,
+        notices: Optional[List[str]] = None
     ) -> List[Paper]:
         used_email = email or self.polite_email
         clean_query = query.strip()
@@ -59,9 +73,16 @@ class PaperService:
                 print(f"IEEE search failed: {e}")
 
         # 2. Fetch from OpenAlex API (Global, acoperă și publicațiile IEEE, Elsevier, Springer etc.)
-        openalex_works = await self._fetch_openalex(
-            clean_query, limit, used_email, page=page, year_from=year_from, year_to=year_to
-        )
+        try:
+            openalex_works = await self._fetch_openalex(
+                clean_query, limit, used_email, page=page, year_from=year_from, year_to=year_to,
+                api_key=openalex_key
+            )
+        except OpenAlexError as e:
+            # Continuăm cu Crossref, dar anunțăm utilizatorul de ce lipsesc rezultatele OpenAlex
+            openalex_works = []
+            if notices is not None:
+                notices.append(str(e))
         for w in openalex_works:
             paper = self._normalize_openalex(w)
             if paper.doi and paper.doi in existing_dois:
@@ -120,7 +141,8 @@ class PaperService:
         email: str,
         page: int = 1,
         year_from: Optional[int] = None,
-        year_to: Optional[int] = None
+        year_to: Optional[int] = None,
+        api_key: Optional[str] = None
     ) -> List[Dict[str, Any]]:
         safe_limit = min(max(limit, 1), 100)
         filter_part = ""
@@ -128,10 +150,13 @@ class PaperService:
             filter_part = f"&filter=publication_year:{year_from or 1900}-{year_to or 2030}"
         url = f"https://api.openalex.org/works?search={urllib.parse.quote(query)}&per_page={safe_limit}&page={page}{filter_part}&mailto={urllib.parse.quote(email)}"
         async with httpx.AsyncClient(timeout=12.0) as client:
-            resp = await client.get(url, headers={"User-Agent": f"ScholarAgent/3.0 (mailto:{email})"})
+            headers = {"User-Agent": f"ScholarAgent/3.0 (mailto:{email})"}
+            if api_key:
+                headers["Authorization"] = f"Bearer {api_key}"
+            resp = await client.get(url, headers=headers)
             if resp.status_code == 200:
                 return resp.json().get("results", [])
-        return []
+        raise OpenAlexError(resp.status_code, has_key=bool(api_key))
 
     async def _fetch_crossref(
         self,

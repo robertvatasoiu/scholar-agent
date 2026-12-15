@@ -43,6 +43,7 @@ const state = {
     enformationHosts: loadEnformationHosts(),
     ezproxy: _cleanEzproxy,
     geminiKey: localStorage.getItem('scholar_gemini_key') || '',
+    openalexKey: localStorage.getItem('scholar_openalex_key') || '',
     ieeeKey: localStorage.getItem('scholar_ieee_key') || '',
     elsevierKey: localStorage.getItem('scholar_elsevier_key') || '',
     email: localStorage.getItem('scholar_email') || 'academic.researcher@scholaragent.app'
@@ -501,6 +502,7 @@ function initSettingsUI() {
   const inputBackend = document.getElementById('setting-backend-url');
   const inputEzproxy = document.getElementById('setting-ezproxy');
   const inputGemini = document.getElementById('setting-gemini-key');
+  const inputOpenalex = document.getElementById('setting-openalex-key');
   const inputIeee = document.getElementById('setting-ieee-key');
   const inputElsevier = document.getElementById('setting-elsevier-key');
 
@@ -515,6 +517,7 @@ function initSettingsUI() {
   if (inputEnfInst) inputEnfInst.value = state.settings.enformationInstitution;
   if (inputEzproxy) inputEzproxy.value = state.settings.ezproxy;
   inputGemini.value = state.settings.geminiKey;
+  if (inputOpenalex) inputOpenalex.value = state.settings.openalexKey;
   if (inputIeee) inputIeee.value = state.settings.ieeeKey;
   inputElsevier.value = state.settings.elsevierKey;
 
@@ -558,6 +561,7 @@ function initSettingsUI() {
     state.settings.enformationInstitution = (inputEnfInst ? inputEnfInst.value.trim() : '') || 'PoliBuc';
     state.settings.ezproxy = inputEzproxy ? inputEzproxy.value.trim() : '';
     state.settings.geminiKey = inputGemini.value.trim();
+    state.settings.openalexKey = inputOpenalex ? inputOpenalex.value.trim() : '';
     state.settings.ieeeKey = inputIeee ? inputIeee.value.trim() : '';
     state.settings.elsevierKey = inputElsevier.value.trim();
 
@@ -567,6 +571,7 @@ function initSettingsUI() {
     localStorage.setItem('scholar_enformation_hosts_v2', JSON.stringify(state.settings.enformationHosts));
     localStorage.setItem('scholar_ezproxy', state.settings.ezproxy);
     localStorage.setItem('scholar_gemini_key', state.settings.geminiKey);
+    localStorage.setItem('scholar_openalex_key', state.settings.openalexKey);
     localStorage.setItem('scholar_ieee_key', state.settings.ieeeKey);
     localStorage.setItem('scholar_elsevier_key', state.settings.elsevierKey);
 
@@ -1061,6 +1066,7 @@ async function executeSearch(query) {
           year_from: yearFrom,
           year_to: yearTo,
           enable_semantic_rerank: enableSemantic,
+          openalex_key: state.settings.openalexKey || null,
           gemini_key: state.settings.geminiKey || null,
           ieee_key: state.settings.ieeeKey || null,
           elsevier_key: state.settings.elsevierKey || null,
@@ -1071,6 +1077,7 @@ async function executeSearch(query) {
       if (!res.ok) throw new Error(`Backend error HTTP ${res.status}`);
       const data = await res.json();
       papers = (data.papers || []).map(normalizeBackendPaper);
+      if (data.notice) showToast(data.notice);
     } else {
       // Fallback: Client-Side Search Direct din browser
       papers = await clientSideSearch(query, limit, 1, yearFrom, yearTo);
@@ -1099,6 +1106,7 @@ async function executeSearch(query) {
     console.error('Search failed:', err);
     // Dacă backend-ul a eșuat la runtime, încearcă fallback client-side
     try {
+      if (!state.backendOnline) throw err; // căutarea directă a eșuat deja, nu o repetăm
       state.papers = await clientSideSearch(query, limit, 1, yearFrom, yearTo);
       document.getElementById('loading-state').classList.add('hidden');
       document.getElementById('results-meta-bar').classList.remove('hidden');
@@ -1118,9 +1126,15 @@ async function executeSearch(query) {
         <div class="p-6 rounded border border-red-300 bg-red-50 text-red-900 text-center space-y-2">
           <i data-lucide="alert-triangle" class="w-8 h-8 text-red-600 mx-auto"></i>
           <h4 class="font-bold">Eroare la căutarea literaturii</h4>
-          <p class="text-xs text-red-700">${escapeHtml(err.message)}</p>
+          <p class="text-xs text-red-700">${escapeHtml(fallbackErr.message)}</p>
+          ${fallbackErr.needsOpenAlexKey ? `
+          <button type="button" id="btn-error-openalex-key" class="px-3 py-1.5 bg-blue-700 hover:bg-blue-800 text-white rounded text-xs font-medium transition">
+            ${state.settings.openalexKey ? 'Verifică cheia OpenAlex' : 'Adaugă cheia OpenAlex'}
+          </button>` : ''}
         </div>
       `;
+      const btnKey = document.getElementById('btn-error-openalex-key');
+      if (btnKey) btnKey.addEventListener('click', openOpenAlexKeySettings);
       if (window.lucide) window.lucide.createIcons();
     }
   } finally {
@@ -1159,6 +1173,7 @@ async function loadMorePapers() {
           year_from: yearFrom,
           year_to: yearTo,
           enable_semantic_rerank: document.getElementById('chk-semantic-rerank').checked,
+          openalex_key: state.settings.openalexKey || null,
           gemini_key: state.settings.geminiKey || null,
           ieee_key: state.settings.ieeeKey || null,
           elsevier_key: state.settings.elsevierKey || null,
@@ -1206,13 +1221,39 @@ async function loadMorePapers() {
     }
   } catch (err) {
     console.error('Load more failed:', err);
-    showToast('Eroare la încărcarea paginii următoare.');
+    showToast(err.needsOpenAlexKey ? err.message : 'Eroare la încărcarea paginii următoare.');
   } finally {
     state.isLoadingMore = false;
     if (btn) btn.disabled = false;
     if (textEl) textEl.textContent = originalText;
     if (window.lucide) window.lucide.createIcons();
   }
+}
+
+/**
+ * Traduce statusul HTTP OpenAlex într-un mesaj pe care utilizatorul îl poate rezolva
+ */
+function openAlexError(status) {
+  const hasKey = Boolean(state.settings.openalexKey);
+  let message = `OpenAlex a răspuns cu o eroare (HTTP ${status}). Încearcă din nou mai târziu.`;
+  if (status === 429) {
+    message = hasKey
+      ? 'Limita OpenAlex pentru cheia ta a fost atinsă. Încearcă din nou mai târziu.'
+      : 'Limita zilnică gratuită OpenAlex pentru rețeaua ta a fost atinsă. Adaugă o cheie gratuită în Setări.';
+  } else if (hasKey && (status === 401 || status === 403)) {
+    message = 'Cheia OpenAlex nu este validă sau nu a fost activată. Verific-o în Setări și confirmă emailul primit de la OpenAlex.';
+  }
+  const error = new Error(message);
+  error.needsOpenAlexKey = status === 429 || (hasKey && (status === 401 || status === 403));
+  return error;
+}
+
+function openOpenAlexKeySettings() {
+  document.getElementById('settings-modal').classList.remove('hidden');
+  document.getElementById('openalex-key-help').open = true;
+  const input = document.getElementById('setting-openalex-key');
+  input.scrollIntoView({ block: 'center' });
+  input.focus();
 }
 
 /**
@@ -1225,8 +1266,9 @@ async function clientSideSearch(query, limit = 25, page = 1, yearFrom = null, ye
     filterPart = `&filter=publication_year:${yearFrom || 1900}-${yearTo || 2030}`;
   }
   const url = `https://api.openalex.org/works?search=${encodeURIComponent(query)}&per_page=${safeLimit}&page=${page}${filterPart}&mailto=${encodeURIComponent(state.settings.email)}`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error('Eroare OpenAlex API.');
+  const key = state.settings.openalexKey;
+  const res = await fetch(url, key ? { headers: { Authorization: `Bearer ${key}` } } : undefined);
+  if (!res.ok) throw openAlexError(res.status);
   const data = await res.json();
   return (data.results || []).map(w => {
     const rawDoi = w.doi ? w.doi.replace(/^https?:\/\/doi\.org\//i, '') : null;

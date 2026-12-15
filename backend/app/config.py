@@ -6,6 +6,7 @@ class Settings(BaseSettings):
     VERSION: str = "3.0.0"
     DEFAULT_POLITE_EMAIL: str = os.getenv("POLITE_EMAIL", "academic.researcher@scholaragent.app")
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
+    OPENALEX_API_KEY: str = os.getenv("OPENALEX_API_KEY", "")
     IEEE_API_KEY: str = os.getenv("IEEE_API_KEY", "")
     ELSEVIER_API_KEY: str = os.getenv("ELSEVIER_API_KEY", "")
     SPRINGER_API_KEY: str = os.getenv("SPRINGER_API_KEY", "")

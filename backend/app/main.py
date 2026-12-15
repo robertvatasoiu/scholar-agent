@@ -54,6 +54,7 @@ async def search_academic_papers(req: SearchRequest):
     3. Căutare și Reordonare Semantică pe baza abstractelor (Vector Similarity Reranking).
     """
     try:
+        notices = []
         papers = await paper_service.search_papers(
             query=req.query,
             limit=req.limit,
@@ -61,6 +62,8 @@ async def search_academic_papers(req: SearchRequest):
             year_from=req.year_from,
             year_to=req.year_to,
             email=req.email or settings.DEFAULT_POLITE_EMAIL,
+            openalex_key=req.openalex_key or settings.OPENALEX_API_KEY or None,
+            notices=notices,
             ieee_key=req.ieee_key or settings.IEEE_API_KEY or None,
             elsevier_key=req.elsevier_key or settings.ELSEVIER_API_KEY or None,
             springer_key=settings.SPRINGER_API_KEY,
@@ -81,7 +84,8 @@ async def search_academic_papers(req: SearchRequest):
             papers=papers,
             open_access_count=oa_count,
             paywalled_count=paywalled_count,
-            semantic_search_active=semantic_active
+            semantic_search_active=semantic_active,
+            notice=notices[0] if notices else None
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Căutarea a eșuat: {str(e)}")

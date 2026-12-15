@@ -28,6 +28,7 @@ class SearchRequest(BaseModel):
     year_from: Optional[int] = None
     year_to: Optional[int] = None
     enable_semantic_rerank: bool = True
+    openalex_key: Optional[str] = None
     gemini_key: Optional[str] = None
     ieee_key: Optional[str] = None
     elsevier_key: Optional[str] = None
@@ -40,6 +41,7 @@ class SearchResponse(BaseModel):
     open_access_count: int
     paywalled_count: int
     semantic_search_active: bool
+    notice: Optional[str] = None
 
 class AbstractRecoverRequest(BaseModel):
     doi: str

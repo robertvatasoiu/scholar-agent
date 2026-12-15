@@ -178,10 +178,19 @@ Poți crea un fișier `.env` în rădăcina proiectului sau poți adăuga cheile
 
 | Variabilă de Mediu | Descriere | Necesară? | Unde o obții? |
 | :--- | :--- | :--- | :--- |
+| `OPENALEX_API_KEY` | Limită zilnică proprie pentru căutările OpenAlex (~1.000/zi, față de ~100/zi pe rețea fără cheie) | Recomandat | [openalex.org](https://openalex.org/settings/api-key) |
 | `IEEE_API_KEY` | Căutare directă & abstracte IEEE Xplore | Opțional | [developer.ieee.org](https://developer.ieee.org/) |
 | `ELSEVIER_API_KEY` | Abstracte oficiale din ScienceDirect / Scopus | Opțional | [dev.elsevier.com](https://dev.elsevier.com/) |
 | `GEMINI_API_KEY` | Sinteză narativă generativă pentru RAG | Opțional | [Google AI Studio](https://aistudio.google.com/) |
 | `POLITE_EMAIL` | Email pentru prioritate pe OpenAlex & Unpaywall | Recomandat | Email-ul tău |
+
+### Cum obții cheia OpenAlex (gratuit)
+
+1. Creează un cont pe [openalex.org](https://openalex.org) și confirmă adresa de email.
+2. Intră în **Settings → API key** și apasă **Copy**.
+3. În ScholarAgent, deschide **Setări & API**, lipește cheia în câmpul **OpenAlex API Key** și apasă **Salvează**.
+
+Cheia se salvează doar în browserul tău. Nu o pune în cod și nu o urca pe GitHub.
 
 ---
 

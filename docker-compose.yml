@@ -12,6 +12,7 @@ services:
       - HOST=0.0.0.0
       - PORT=8000
       - POLITE_EMAIL=academic.researcher@scholaragent.app
+      - OPENALEX_API_KEY=${OPENALEX_API_KEY:-}
       - IEEE_API_KEY=${IEEE_API_KEY:-}
       - ELSEVIER_API_KEY=${ELSEVIER_API_KEY:-}
       - SPRINGER_API_KEY=${SPRINGER_API_KEY:-}
